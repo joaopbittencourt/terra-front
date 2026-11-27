@@ -17,6 +17,9 @@ import { AppComponent } from './app';
 import { Dashboard } from './features/dashboard/dashboard';
 import { TherapistDashboard } from './features/therapist-dashboard/therapist-dashboard';
 import { GuideComponent } from './features/guide/guide';
+import { FinancialComponent } from './features/financial/financial';
+import { BankAccountsComponent } from './features/bank-accounts/bank-accounts';
+import { UsersComponent } from './features/users/users';
 
 export const routes: Routes = [
 
@@ -77,7 +80,7 @@ export const routes: Routes = [
     component: ModalityComponent,
     canActivate : [canActivateAuthRole],
     data: {
-      roles: ["ROLE_ADMINASSISTANT", "ROLE_RECEPTIONIST", "ROLE_ADMIN"]
+      roles: ["ROLE_ADMIN"]
     }
   },
   {
@@ -85,7 +88,7 @@ export const routes: Routes = [
     component: HealthPlansComponent,
     canActivate : [canActivateAuthRole],
     data: {
-      roles: ["ROLE_ADMINASSISTANT", "ROLE_RECEPTIONIST", "ROLE_ADMIN"]
+      roles: ["ROLE_ADMIN"]
     }
   },
   {
@@ -94,6 +97,30 @@ export const routes: Routes = [
     canActivate: [canActivateAuthRole],
     data: {
       roles: ["ROLE_ADMINASSISTANT", "ROLE_RECEPTIONIST", "ROLE_ADMIN"]
+    }
+  },
+  {
+    path: 'financial',
+    component: FinancialComponent,
+    canActivate: [canActivateAuthRole],
+    data: {
+      roles: ['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN']
+    }
+  },
+  {
+    path: 'bank-accounts',
+    component: BankAccountsComponent,
+    canActivate: [canActivateAuthRole],
+    data: {
+      roles: ['ROLE_ADMIN']
+    }
+  },
+  {
+    path: 'users',
+    component: UsersComponent,
+    canActivate: [canActivateAuthRole],
+    data: {
+      roles: ['ROLE_ADMIN']
     }
   },
   {
@@ -109,7 +136,7 @@ export const routes: Routes = [
     component: TherapyComponent,
     canActivate : [canActivateAuthRole],
     data: {
-      roles: ["ROLE_ADMINASSISTANT", "ROLE_RECEPTIONIST", "ROLE_ADMIN"]
+      roles: ["ROLE_ADMIN"]
     }
   },
   {
@@ -117,7 +144,7 @@ export const routes: Routes = [
     component: TherapistComponent,
     canActivate : [canActivateAuthRole],
     data: {
-      roles: ["ROLE_ADMINASSISTANT", "ROLE_RECEPTIONIST", "ROLE_ADMIN"]
+      roles: [ "ROLE_ADMIN"]
     }
   },
   {

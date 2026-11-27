@@ -1,0 +1,106 @@
+<section class="page-container">
+  <header class="page-header">
+    <div>
+      <h1>Movimentações financeiras</h1>
+      <p>Consulte entradas e saídas e registre novas movimentações.</p>
+    </div>
+    <div class="header-actions">
+      <button mat-raised-button color="primary" (click)="openInputDialog()" [disabled]="saving">
+        <mat-icon>south_west</mat-icon>
+        Nova entrada
+      </button>
+      <button mat-raised-button color="warn" (click)="openOutputDialog()" [disabled]="saving">
+        <mat-icon>north_east</mat-icon>
+        Nova saída
+      </button>
+    </div>
+  </header>
+
+  <form class="filters" [formGroup]="filterForm" (ngSubmit)="loadMovements()">
+    <mat-form-field appearance="outline">
+      <mat-label>Data inicial</mat-label>
+      <input matInput type="date" formControlName="startDate">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Data final</mat-label>
+      <input matInput type="date" formControlName="endDate">
+      @if (filterForm.controls.endDate.hasError('beforeStart')) {
+        <mat-error>A data final deve ser igual ou posterior à inicial.</mat-error>
+      }
+    </mat-form-field>
+    <button mat-stroked-button type="submit" [disabled]="loading">
+      <mat-icon>search</mat-icon>
+      Consultar
+    </button>
+  </form>
+
+  <div class="summary">
+    <article class="summary-card input-card">
+      <span>Total de entradas</span>
+      <strong>{{ totalByType('input') | currency:'BRL':'symbol':'1.2-2' }}</strong>
+    </article>
+    <article class="summary-card output-card">
+      <span>Total de saídas</span>
+      <strong>{{ totalByType('output') | currency:'BRL':'symbol':'1.2-2' }}</strong>
+    </article>
+    <article class="summary-card balance-card">
+      <span>Saldo no período</span>
+      <strong
+        [class.positive-balance]="balance >= 0"
+        [class.negative-balance]="balance < 0">
+        {{ balance | currency:'BRL':'symbol':'1.2-2' }}
+      </strong>
+    </article>
+  </div>
+
+  <div class="table-container">
+    <table mat-table [dataSource]="movements" class="full-width-table">
+      <ng-container matColumnDef="date">
+        <th mat-header-cell *matHeaderCellDef>Data</th>
+        <td mat-cell *matCellDef="let movement">{{ movement.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="description">
+        <th mat-header-cell *matHeaderCellDef>Descrição</th>
+        <td mat-cell *matCellDef="let movement">{{ movement.description || '—' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="type">
+        <th mat-header-cell *matHeaderCellDef>Tipo</th>
+        <td mat-cell *matCellDef="let movement">
+          <span class="movement-type"
+            [class.input-type]="movementType(movement) === 'Entrada'"
+            [class.output-type]="movementType(movement) === 'Saída'">
+            {{ movementType(movement) }}
+          </span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="category">
+        <th mat-header-cell *matHeaderCellDef>Categoria</th>
+        <td mat-cell *matCellDef="let movement">{{ categoryLabel(movement) }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="paymentMethod">
+        <th mat-header-cell *matHeaderCellDef>Forma</th>
+        <td mat-cell *matCellDef="let movement">{{ paymentMethodLabel(movement.paymentMethodEnum) }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="value">
+        <th mat-header-cell *matHeaderCellDef class="value-cell">Valor</th>
+        <td mat-cell *matCellDef="let movement" class="value-cell">
+          {{ movement.value | currency:'BRL':'symbol':'1.2-2' }}
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+      <tr class="mat-row" *matNoDataRow>
+        <td class="mat-cell empty-state" colspan="6">
+          {{ loading ? 'Carregando movimentações...' : loadError || 'Nenhuma movimentação encontrada no período.' }}
+        </td>
+      </tr>
+    </table>
+    <mat-paginator [pageSizeOptions]="[10, 25, 50]" aria-label="Selecione a página de movimentações"></mat-paginator>
+  </div>
+</section>

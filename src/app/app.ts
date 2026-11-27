@@ -1,4 +1,4 @@
-import { Component, ViewChild, inject } from '@angular/core';
+import { Component, OnInit, ViewChild, inject } from '@angular/core';
 import { AuthenticationService } from './services/authentication.service';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -32,12 +32,16 @@ import { ProfileDialogComponent } from './shared/profile-dialog/profile-dialog';
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class AppComponent {
+export class AppComponent implements OnInit {
   title = 'Terra';
   @ViewChild('sidenav') sidenav!: MatSidenav;
   private auth = inject(AuthenticationService);
   private router = inject(Router);
   private dialog = inject(MatDialog);
+
+  ngOnInit(): void {
+    this.auth.syncUserAfterLogin();
+  }
 
   isLoggedIn(): boolean {
     return this.auth.isLoggedIn();

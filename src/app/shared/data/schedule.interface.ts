@@ -12,7 +12,7 @@ export interface Schedule {
     sessionList: Session[];        // List of sessions
     team: Team;                    // ManyToOne relationship (therapist)
     discipline: Discipline;        // ManyToOne relationship
-    status: boolean;               // Boolean status (true = scheduled, false = cancelled)
+    scheduleStatusEnum: ScheduleStatusEnum;
     createdAt?: Date | string;     // Optional creation date
     updatedAt?: Date | string;     // Optional update date
 }

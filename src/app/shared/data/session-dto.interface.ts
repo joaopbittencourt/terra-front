@@ -10,7 +10,7 @@ export interface SessionDTO {
     therapist: Therapist;     // ManyToOne relationship
     therapy: Therapy;         // ManyToOne relationship
     description?: string;     // Optional description
-    status: boolean;          // Boolean status
+    scheduleStatusEnum: ScheduleStatusEnum; //scheduleStatusEnum status
     createdAt?: Date ;// Optional creation date
     updatedAt?: Date ; // Optional update date
    }

@@ -28,6 +28,7 @@ import {MatGridListModule} from '@angular/material/grid-list';
 import { Session } from '../../../../shared/data/session.interface';
 import { Patient } from '../../../../shared/data/patient.interface';
 import { MatExpansionModule } from '@angular/material/expansion';
+import { MatRippleModule } from '@angular/material/core';
 import { Contract } from '../../../../shared/data/contract.interface';
 import { Guardian } from '../../../../shared/data/guardian.interface';
 import { healthInsurance } from '../../../../shared/data/health-plan.interface';
@@ -39,6 +40,10 @@ import { C } from '@angular/cdk/keycodes';
 import { CpfPipe } from "../../../../shared/pipes/cpf-pipe";
 import { PhoneNumberPipe } from '../../../../shared/pipes/phone-number-pipe';
 import { NotificationService } from '../../../../services/notification/notification';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { DepositDTO } from '../../../../shared/data/deposit.dto.interface';
+import { ReceiveDepositService } from '../../../../shared/services/receive-deposit.service';
+import { ParticularPaymentDialogComponent } from './particular-payment-dialog';
 
 @Component({
   selector: 'app-patient-view',
@@ -56,10 +61,12 @@ import { NotificationService } from '../../../../services/notification/notificat
     MatStepperModule,
     MatGridListModule,
     MatExpansionModule,
+    MatRippleModule,
     // new
     MatCheckboxModule,
     MatDividerModule,
     MatCardModule,
+    MatDialogModule,
     CpfPipe,
     PhoneNumberPipe
     
@@ -79,6 +86,7 @@ export class PatientViewComponent implements OnInit {
   patientId: string = "";
   contractId: string | null = null;
   patientSessions: SessionDTO[] = [];
+  patienteSchedulesInactive: Schedule[] = [];
   patient: Patient | null = null;
   contract: Contract = new Object() as Contract;
   guardianList: Guardian[] = [];
@@ -102,6 +110,8 @@ export class PatientViewComponent implements OnInit {
     private contractService: ContractService,
     private scheduleService: ScheduleService,
     private sessionService: SessionService,
+    private receiveDepositService: ReceiveDepositService,
+    private dialog: MatDialog,
     private snackBar: MatSnackBar,
     private router: Router,
     private activeRoute: ActivatedRoute
@@ -141,6 +151,22 @@ export class PatientViewComponent implements OnInit {
       });
     }
   }
+  private loadSchedulesInactiveByContract(contractId: string): void {
+    this.loadingSessions = true;
+    this.scheduleSub?.unsubscribe();
+    this.scheduleSub = this.scheduleService.loadSuspendedSchedulesByContract(contractId).subscribe({
+      next: (scheduleList: Schedule[]) => {
+        this.patienteSchedulesInactive = scheduleList;
+        this.loadingSessions = false;
+      },
+      error: (err) => {
+        console.error('Error loading schedules for contract', err);
+        this.loadingSessions = false;
+        this.patienteSchedulesInactive = [];
+        this.notification.showError('Erro ao carregar agendamentos do contrato: ' + (err?.message || err));
+      }
+    });
+  }
   private loadContractActive(patientId: string): void {
     this.loadingSessions = true;
     this.contractService.getByPatient(patientId).subscribe({
@@ -153,6 +179,7 @@ export class PatientViewComponent implements OnInit {
           this.healthInsurance = this.contract.healthInsurance || null;
 
           this.fetchSessionsByContract(c.id.toString());
+          this.loadSchedulesInactiveByContract(c.id.toString());
         } else {
           this.patientSessions = [];
         }
@@ -165,6 +192,8 @@ export class PatientViewComponent implements OnInit {
       }
     }); 
   }
+
+  
 
   private fetchSessionsByContract(contractId: string): void {
     this.loadingSessions = true;
@@ -187,6 +216,19 @@ export class PatientViewComponent implements OnInit {
     });
   }
 
+  getSessionTime(sessionId: SessionIdEnum | string): string {
+    const sessionKey = typeof sessionId === 'number'
+      ? SessionIdEnum[sessionId]
+      : /^\d+$/.test(sessionId)
+        ? SessionIdEnum[Number(sessionId)]
+        : sessionId;
+    const time = sessionKey?.split('_').pop();
+
+    return time && /^\d{4}$/.test(time)
+      ? `${time.slice(0, 2)}:${time.slice(2)}`
+      : '';
+  }
+
   ngOnDestroy(): void {
     this.scheduleSub?.unsubscribe();
     this.patientSub?.unsubscribe();
@@ -200,5 +242,35 @@ export class PatientViewComponent implements OnInit {
 
   cancel() {
     this.router.navigate(['/patient']);
+  }
+
+  openParticularPayment(): void {
+    if (!this.contract?.id) {
+      this.notification.showError('Não há contrato ativo para registrar o pagamento.');
+      return;
+    }
+
+    this.dialog.open<ParticularPaymentDialogComponent, Contract, DepositDTO>(
+      ParticularPaymentDialogComponent,
+      {
+        width: '500px',
+        maxWidth: '95vw',
+        data: this.contract
+      }
+    ).afterClosed().subscribe(payload => {
+      if (!payload) return;
+
+      this.sending = true;
+      this.receiveDepositService.registerMovimentInputOf(payload).subscribe({
+        next: () => {
+          this.sending = false;
+          this.notification.showSuccess('Pagamento particular registrado com sucesso.');
+        },
+        error: error => {
+          this.sending = false;
+          this.notification.showError('Erro ao registrar pagamento: ' + (error?.message || error));
+        }
+      });
+    });
   }
 }

@@ -38,6 +38,16 @@
       <ng-container *ngIf="contract && contract.modality">
         <p><strong>Modalidade escolhida:</strong> {{contract.modality?.name}}</p>
       </ng-container>
+      <button
+        *ngIf="!healthInsurance"
+        mat-raised-button
+        color="primary"
+        type="button"
+        (click)="openParticularPayment()"
+        [disabled]="sending || loadingSessions || !contract?.id">
+        <mat-icon>payments</mat-icon>
+        Registrar pagamento particular
+      </button>
     </div>
   </section>
 
@@ -49,6 +59,33 @@
       <div *ngFor="let therapy of therapyList; let i = index">
         <p style="margin-left: 20px;"><strong>{{therapy.name}}</strong> </p>
       </div>
+    </div>
+  </section>
+
+  <section class="info-section inactive-schedules-info">
+    <header>
+      <h3>Agendamentos inativos</h3>
+    </header>
+    <div class="content">
+      <ng-container *ngIf="patienteSchedulesInactive.length > 0; else noInactiveSchedules">
+        <article
+          *ngFor="let schedule of patienteSchedulesInactive"
+          class="inactive-schedule-item"
+          matRipple>
+          <div class="inactive-schedule-date">
+            <mat-icon aria-hidden="true">event_busy</mat-icon>
+            <span>{{ schedule.date | date:'dd/MM/yyyy' }}</span>
+            <strong *ngIf="getSessionTime(schedule.sessionIdEnum) as sessionTime">{{ sessionTime }}</strong>
+          </div>
+          <div class="inactive-schedule-details">
+            <span>Equipe: {{ schedule.team.id }}</span>
+            <span>Disciplina: {{ schedule.discipline.id }}</span>
+          </div>
+        </article>
+      </ng-container>
+      <ng-template #noInactiveSchedules>
+        <p class="empty-inactive-schedules">Nenhum agendamento inativo.</p>
+      </ng-template>
     </div>
   </section>
 </aside>
@@ -66,7 +103,12 @@
                     {{'Terapia: ' + s.therapy.name + ' - ' + s.therapist?.name}}
                   </mat-panel-title>
                   <mat-panel-description>
-                    <span class="session-date">{{ s.date | date:'dd/MM/yyyy' }}</span>
+                    <span class="session-date">
+                      {{ s.date | date:'dd/MM/yyyy' }}
+                      <ng-container *ngIf="getSessionTime(s.sessionIdEnum.toString()) as sessionTime">
+                        às {{ sessionTime }}
+                      </ng-container>
+                    </span>
                   </mat-panel-description>
                 </mat-expansion-panel-header>
                 <div class="session-content">
@@ -84,5 +126,3 @@
       </aside>
       </div>
     </div>
-
-

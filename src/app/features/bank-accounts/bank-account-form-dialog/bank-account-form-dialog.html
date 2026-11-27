@@ -1,0 +1,59 @@
+<h2 mat-dialog-title>Cadastrar conta bancária</h2>
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content class="form-content">
+    <mat-form-field appearance="outline">
+      <mat-label>Banco</mat-label>
+      <input matInput formControlName="bank" maxlength="100">
+      @if (form.controls.bank.invalid && form.controls.bank.touched) {
+        <mat-error>Informe o nome do banco.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Código do banco</mat-label>
+      <input matInput formControlName="code" maxlength="30">
+      @if (form.controls.code.invalid && form.controls.code.touched) {
+        <mat-error>Informe o código do banco.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Número da conta</mat-label>
+      <input matInput formControlName="accountNumber" maxlength="50">
+      @if (form.controls.accountNumber.invalid && form.controls.accountNumber.touched) {
+        <mat-error>Informe o número da conta.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Titular da conta</mat-label>
+      <input matInput formControlName="accountHJolder" maxlength="150">
+      @if (form.controls.accountHJolder.invalid && form.controls.accountHJolder.touched) {
+        <mat-error>Informe o titular da conta.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Saldo inicial</mat-label>
+      <input matInput type="number" min="0" step="0.01" formControlName="balance">
+      <span matTextPrefix>R$&nbsp;</span>
+      @if (form.controls.balance.invalid && form.controls.balance.touched) {
+        <mat-error>Informe um saldo igual ou maior que zero.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Limite</mat-label>
+      <input matInput type="number" min="0" step="0.01" formControlName="limit">
+      <span matTextPrefix>R$&nbsp;</span>
+      @if (form.controls.limit.invalid && form.controls.limit.touched) {
+        <mat-error>Informe um limite igual ou maior que zero.</mat-error>
+      }
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="cancel()">Cancelar</button>
+    <button mat-raised-button color="primary" type="submit">Cadastrar conta</button>
+  </mat-dialog-actions>
+</form>

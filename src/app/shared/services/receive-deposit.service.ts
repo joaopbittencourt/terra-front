@@ -12,7 +12,7 @@ import { MovementInput } from '../data/movement-input.model';
 @Injectable({ providedIn: 'root' })
 export class ReceiveDepositService {
   private notification = inject(NotificationService);
-  private apiUrl = getApiUrl('deposit');
+  private apiUrl = getApiUrl('inflow');
 
    private contractsCache$ = new BehaviorSubject<Contract[]>([]);
     patients$ = this.contractsCache$.asObservable();

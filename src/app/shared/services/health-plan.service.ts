@@ -3,13 +3,13 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
 import { healthInsurance } from '../data/health-plan.interface';
-import { getApiUrlWithPath } from '../config/api.config';
+import { getApiUrl, getApiUrlWithPath } from '../config/api.config';
 import { NotificationService } from '../../services/notification/notification';
 
 @Injectable({ providedIn: 'root' })
 export class HealthPlanService {
   private notification = inject(NotificationService);
-  private readonly apiUrl = getApiUrlWithPath('healthPlans');
+  private readonly apiUrl = getApiUrl('healthPlans');
   private readonly apiUrlCreate = getApiUrlWithPath('healthPlansCreate');
   private _healthPlans$ = new BehaviorSubject<healthInsurance[]>([]);
   public readonly healthPlans$ = this._healthPlans$.asObservable();

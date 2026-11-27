@@ -1,6 +1,7 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, Injector } from '@angular/core';
 import Keycloak from 'keycloak-js';
 import { NotificationService } from './notification/notification';
+import { UserService } from '../shared/services/user.service';
 //import { environment } from 'src/environments/environment';
 
 @Injectable({
@@ -9,6 +10,8 @@ import { NotificationService } from './notification/notification';
 export class AuthenticationService {
     private readonly keycloakService = inject(Keycloak);
     private readonly notificationsService = inject(NotificationService);
+    private readonly injector = inject(Injector);
+    private userSyncStarted = false;
   constructor() {}
 
   redirectToLoginPage(): Promise<void> {
@@ -30,6 +33,27 @@ export class AuthenticationService {
 
   isLoggedIn(): boolean {
     return this.keycloakService.authenticated || false; 
+  }
+
+  syncUserAfterLogin(): void {
+    if (this.userSyncStarted || !this.isLoggedIn()) return;
+
+    const claims = this.keycloakService.tokenParsed;
+    const sub = claims?.['sub'];
+    const email = claims?.['email'];
+    if (typeof sub !== 'string' || typeof email !== 'string' || !email.trim()) {
+      this.notificationsService.showError('Não foi possível obter o ID e o e-mail do usuário no Keycloak.');
+      return;
+    }
+
+    this.userSyncStarted = true;
+    this.injector.get(UserService).syncWithKeycloak({
+      sub,
+      email,
+      name: typeof claims!['name'] === 'string' ? claims!['name'] : undefined
+    }).subscribe({
+      error: error => console.error('Error synchronizing the logged-in user:', error)
+    });
   }
 
   hasRoles(roles: string[]): boolean {

@@ -40,9 +40,13 @@ export const API_CONFIG = {
     contractsCreate: '/contract/save-contract',
     scheduleCreate: '/schedule/register-schedule',
     payment: '/payment',
-    deposit: '/deposit',
+    inflow: '/inflow',
     therapistMonthlyClosing: '/therapist-monthly-closing',
     financialflow: '/financialflow',
+    bankAccounts: '/bankaccount',
+    users: '/user',
+    usersCreate: '/user/save-user',
+    usersActive: '/user/active',
   },
   
   // Timeouts (in ms)
@@ -77,7 +81,7 @@ export function getApiUrlWithPath(
   endpoint: keyof typeof API_CONFIG.endpoints,
   path: string = ''
 ): string {
-  return `${getApiUrl(endpoint)}${path}`;
+  return `${getApiUrl(endpoint)}/${path}`;
 }
 
 /**
@@ -110,10 +114,11 @@ export function getApiUrlWithFilter(
  */
 export function getApiUrlWithFilterThowValue(
   endpoint: keyof typeof API_CONFIG.endpoints,
+  filter: string,
   value: string,
   value2?: string
 ): string {
   const baseUrl = getApiUrl(endpoint);
 
-    return `${baseUrl}/${value}/${value2}`;
+    return `${baseUrl}/${filter}/${value}/${value2}`;
 }

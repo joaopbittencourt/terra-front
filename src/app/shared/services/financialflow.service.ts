@@ -22,12 +22,10 @@ export class FinancialFlowService {
 
   constructor(private http: HttpClient) {}
 
-  /**
-   * Busca um financial flow pelo CPF (retorna null se não encontrado)
-   */
-  getMovement(dateIn: Date, dateFin: Date): Observable<FinancialFlow | null> {
+  /** Busca movimentações financeiras dentro de um intervalo de datas. */
+  getMovement(dateIn: Date, dateFin: Date): Observable<FinancialFlow[] | FinancialFlow | null> {
     if (!dateIn || !dateFin) return of(null);
-    return this.http.get<FinancialFlow>(getApiUrlWithFilterThowValue('financialflow', dateIn.toISOString(), dateFin.toISOString())).pipe(
+    return this.http.get<FinancialFlow[] | FinancialFlow>(getApiUrlWithFilterThowValue('financialflow', 'get-movement', dateIn.toISOString(), dateFin.toISOString())).pipe(
       catchError(error => {
         console.error(`Error fetching financial flow:`, error);
         this.notification.showError('Erro ao buscar fluxo financeiro: ' + (error?.message || error));

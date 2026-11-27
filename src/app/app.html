@@ -48,6 +48,24 @@
       </a>
     }
     @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
+      <a mat-button routerLink="/financial" routerLinkActive="active-link">
+        <mat-icon>account_balance</mat-icon>
+        Financeiro
+      </a>
+    }
+    @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
+      <a mat-button routerLink="/bank-accounts" routerLinkActive="active-link">
+        <mat-icon>account_balance_wallet</mat-icon>
+        Contas bancárias
+      </a>
+    }
+    @if (hasRoles(['ROLE_ADMIN'])) {
+      <a mat-button routerLink="/users" routerLinkActive="active-link">
+        <mat-icon>manage_accounts</mat-icon>
+        Usuários
+      </a>
+    }
+    @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
       <a mat-button routerLink="/service-package" routerLinkActive="active-link">
         <mat-icon>all_inclusive</mat-icon>
         Pacotes de Serviço
@@ -109,6 +127,24 @@
         <a mat-list-item routerLink="/guides" routerLinkActive="active-link">
           <mat-icon matListItemIcon>description</mat-icon>
           <span matListItemTitle>Guias</span>
+        </a>
+      }
+      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
+        <a mat-list-item routerLink="/financial" routerLinkActive="active-link">
+          <mat-icon matListItemIcon>account_balance</mat-icon>
+          <span matListItemTitle>Financeiro</span>
+        </a>
+      }
+      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
+        <a mat-list-item routerLink="/bank-accounts" routerLinkActive="active-link">
+          <mat-icon matListItemIcon>account_balance_wallet</mat-icon>
+          <span matListItemTitle>Contas bancárias</span>
+        </a>
+      }
+      @if (hasRoles(['ROLE_ADMIN'])) {
+        <a mat-list-item routerLink="/users" routerLinkActive="active-link">
+          <mat-icon matListItemIcon>manage_accounts</mat-icon>
+          <span matListItemTitle>Usuários</span>
         </a>
       }
       @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST',  'ROLE_ADMIN'])) {

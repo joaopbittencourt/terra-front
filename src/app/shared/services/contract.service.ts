@@ -95,7 +95,7 @@ export class ContractService {
   }
 
   getByPatient(patientId: string): Observable<any> {
-    return this.http.get<any>(getApiUrlWithPath('contracts', `/patient/${patientId}`)).pipe(
+    return this.http.get<any>(getApiUrlWithPath('contracts', `patient/${patientId}`)).pipe(
       catchError(err => {
         console.error('Error fetching contracts for patient', err);
         this.notification.showError('Erro ao buscar contratos para o paciente: ' + (err?.message || err));

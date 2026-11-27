@@ -1,0 +1,70 @@
+<h2 mat-dialog-title>Registrar saída</h2>
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content class="form-content">
+    <mat-form-field appearance="outline">
+      <mat-label>Valor</mat-label>
+      <input matInput type="number" min="0.01" step="0.01" formControlName="value">
+      <span matTextPrefix>R$&nbsp;</span>
+      @if (form.controls.value.hasError('required') || form.controls.value.hasError('min')) {
+        <mat-error>Informe um valor maior que zero.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Descrição</mat-label>
+      <input matInput formControlName="description" maxlength="250">
+      @if (form.controls.description.hasError('required') || form.controls.description.hasError('pattern')) {
+        <mat-error>Informe a descrição da saída.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Categoria da saída</mat-label>
+      <mat-select formControlName="categoryPaymentEnum">
+        @for (category of categories; track category.value) {
+          <mat-option [value]="category.value">{{ category.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (form.controls.categoryPaymentEnum.value === 'THERAPIST') {
+      <mat-form-field appearance="outline">
+        <mat-label>ID do fechamento mensal do terapeuta</mat-label>
+        <input matInput formControlName="therapistMonthlyClosingId">
+        <mat-hint>Informe o ID do fechamento que será pago.</mat-hint>
+        @if (form.controls.therapistMonthlyClosingId.hasError('required')) {
+          <mat-error>Informe o fechamento mensal do terapeuta.</mat-error>
+        }
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Forma de pagamento</mat-label>
+      <mat-select formControlName="paymentMethodEnum">
+        @for (method of paymentMethods; track method.value) {
+          <mat-option [value]="method.value">{{ method.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Conta de origem</mat-label>
+      <mat-select formControlName="bankAccountId">
+        <mat-option value="COMPANY_CASH">Caixa da empresa</mat-option>
+        @for (account of bankAccounts; track account.id) {
+          <mat-option [value]="accountId(account)">
+            {{ account.bank }} — {{ account.accountNumber }} ({{ account.accountHJolder }})
+          </mat-option>
+        }
+      </mat-select>
+      @if (form.controls.bankAccountId.hasError('unavailable')) {
+        <mat-error>A conta selecionada não está mais disponível.</mat-error>
+      }
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="cancel()">Cancelar</button>
+    <button mat-raised-button color="primary" type="submit">Registrar saída</button>
+  </mat-dialog-actions>
+</form>

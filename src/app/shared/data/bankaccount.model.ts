@@ -5,7 +5,7 @@ export class BankAccount {
 	bank!: string;
 	code!: string;
 	balance!: number;
-	limit!: number;
+	limitValue?: number;
 	createAt!: Date;
-	updateAt!: Date;
+	updateAt?: Date;
 }

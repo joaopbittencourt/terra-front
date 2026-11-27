@@ -21,13 +21,13 @@ import { TherapistService } from '../../shared/services/therapist.service';
 import { PatientService } from '../../shared/services/patient.service';
 
 import { SessionIdEnum } from '../../shared/data/session-id.enum';
-import { NotificationService } from '../../services/notification/notification';
 
 interface ScheduleFilter {
   therapist: string;
   patient: string;
   discipline: string;
   status: string;
+  scheduleStatusEnum: string;
 }
 
 @Component({
@@ -48,7 +48,7 @@ interface ScheduleFilter {
     MatProgressSpinnerModule
   ],
   templateUrl: './calendar-schedule.html',
-  styleUrls: ['./calendar-schedule.css']
+  styleUrl: './calendar-schedule.css'
 })
 export class CalendarScheduleComponent implements OnInit {
   private readonly scheduleService = inject(ScheduleService);
@@ -56,11 +56,9 @@ export class CalendarScheduleComponent implements OnInit {
   private readonly patientService = inject(PatientService);
   private readonly dialog = inject(MatDialog);
   private readonly fb = inject(FormBuilder);
-  private notification = inject(NotificationService);
 
-  viewMode$ = new BehaviorSubject<'week' | 'month' | 'day'>('day');
+  viewMode$ = new BehaviorSubject<'week' | 'month'>('week');
   selectedDate$ = new BehaviorSubject<Date>(new Date());
-  showOnlyDay$ = new BehaviorSubject<boolean>(false);
 
   schedules$: Observable<Schedule[]>;
   filteredSchedules$: Observable<Schedule[]>;
@@ -74,12 +72,8 @@ export class CalendarScheduleComponent implements OnInit {
   timeSlots = this.generateTimeSlots();
   weekDays: { date: Date; dayName: string; dayNumber: number }[] = [];
 
-
-
-
-
   constructor() {
-    this.schedules$ = this.scheduleService.getActiveSchedules();
+    this.schedules$ = this.scheduleService.getAll();
     this.loading$ = this.scheduleService.loading$;
     this.error$ = this.scheduleService.error$;
 
@@ -87,44 +81,25 @@ export class CalendarScheduleComponent implements OnInit {
       therapist: [''],
       patient: [''],
       discipline: [''],
-      status: ['']
+      scheduleStatusEnum: ['']
     });
 
-    // Initialize filtered schedules with filter changes, selected date and show-only-day toggle
+    // Initialize filtered schedules with filter changes
     this.filteredSchedules$ = combineLatest([
       this.schedules$,
-      this.filterForm.valueChanges.pipe(startWith(this.filterForm.value)),
-      this.selectedDate$,
-      this.showOnlyDay$
+      this.filterForm.valueChanges.pipe(startWith(this.filterForm.value))
     ]).pipe(
-      map(([schedules, filters, selectedDate, showOnly]) => {
-        let result = this.applyFilters(schedules, filters);
-        if (showOnly) {
-          result = result.filter(s => this.isSameDay(new Date(s.date), selectedDate));
-        }
-        return result;
-      })
+      map(([schedules, filters]) => this.applyFilters(schedules, filters))
     );
   }
 
   ngOnInit(): void {
-    console.log('CalendarScheduleComponent initialized');
     this.updateWeekDays();
-  }
-
-  toggleShowOnlyDay(): void {
-    this.showOnlyDay$.next(!this.showOnlyDay$.value);
   }
 
   toggleViewMode(): void {
     const current = this.viewMode$.value;
-    if (current === 'week') this.viewMode$.next('month');
-    else if (current === 'month') this.viewMode$.next('day');
-    else this.viewMode$.next('week');
-  }
-
-  setViewMode(mode: 'week' | 'month' | 'day'): void {
-    this.viewMode$.next(mode);
+    this.viewMode$.next(current === 'week' ? 'month' : 'week');
   }
 
   previousWeek(): void {
@@ -143,17 +118,17 @@ export class CalendarScheduleComponent implements OnInit {
     this.updateWeekDays();
   }
 
-  previousDay(): void {
+  previousMonth(): void {
     const current = this.selectedDate$.value;
     const previous = new Date(current);
-    previous.setDate(previous.getDate() - 1);
+    previous.setMonth(previous.getMonth() - 1);
     this.selectedDate$.next(previous);
   }
 
-  nextDay(): void {
+  nextMonth(): void {
     const current = this.selectedDate$.value;
     const next = new Date(current);
-    next.setDate(next.getDate() + 1);
+    next.setMonth(next.getMonth() + 1);
     this.selectedDate$.next(next);
   }
 
@@ -169,7 +144,7 @@ export class CalendarScheduleComponent implements OnInit {
     if (mode === 'week') {
       this.previousWeek();
     } else {
-      this.previousDay();
+      this.previousMonth();
     }
   }
 
@@ -178,13 +153,13 @@ export class CalendarScheduleComponent implements OnInit {
     if (mode === 'week') {
       this.nextWeek();
     } else {
-      this.nextDay();
+      this.nextMonth();
     }
   }
 
   openCreateDialog(): void {
     const dialogRef = this.dialog.open(CalendarFormDialogComponent, {
-      width: '1200px',
+      width: '600px',
       data: { mode: 'create' }
     });
 
@@ -197,21 +172,8 @@ export class CalendarScheduleComponent implements OnInit {
 
   openEditDialog(schedule: Schedule): void {
     const dialogRef = this.dialog.open(CalendarFormDialogComponent, {
-      width: '1200px',
+      width: '600px',
       data: { mode: 'edit', schedule }
-    });
-
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.scheduleService.refresh();
-      }
-    });
-  }
-
-  openRegisterDialog(schedule: Schedule): void {
-    const dialogRef = this.dialog.open(CalendarFormDialogComponent, {
-      width: '1200px',
-      data: { mode: 'register', schedule }
     });
 
     dialogRef.afterClosed().subscribe(result => {
@@ -226,16 +188,10 @@ export class CalendarScheduleComponent implements OnInit {
       if (schedule.id) {
         this.scheduleService.delete(schedule.id).subscribe({
           next: () => {
-            this.scheduleService.refresh();
-            this.notification.showSuccess('Agendamento excluído com sucesso');
+            console.log('Schedule deleted successfully');
           },
-          error: (err) => { 
-            if (err?.status === 404) {
-              this.notification.showError('Serviço não implementado para exclusão de agendamento. Por favor, contate o suporte.');
-              //this.scheduleService.refresh();
-            } else {  
-              this.notification.showError('Erro ao excluir agendamento: ' + (err?.message || err));
-            }
+          error: (err) => {
+            console.error('Error deleting schedule:', err);
           }
         });
       }
@@ -278,39 +234,18 @@ export class CalendarScheduleComponent implements OnInit {
   }
 
   getTimeSlotSchedules(date: Date, slot: string, schedules: Schedule[]): Schedule[] {
-    return schedules.filter(schedule => {
+    
+    return schedules.filter((schedule: Schedule) => {
+      console.log(schedule.sessionIdEnum, slot);
       const scheduleDate = new Date(schedule.date);
       return this.isSameDay(scheduleDate, date) && schedule.sessionIdEnum.toString() === slot;
     });
   }
 
-  getTimeSlotSchedulesByEnum(date: Date | null, slot: string, schedules: any[]): any[] {
-    if (!date) return [];
-
-      const dayWeekNames = [
-        "DOM",     
-        "SEG",
-        "TER",
-        "QUA",
-        "QUI",
-        "SEX",
-        "SAB"
-        // Adicione os outros dias aqui
-      ];
-    return schedules.filter(schedule => {
-     
-      const scheduleWeekDay = schedule.sessionIdEnum.toString().split('_')[0];
-      
-      const scheduleHourDay = schedule.sessionIdEnum.toString().split('_')[1];
-      const slotHourDay = `${scheduleHourDay.slice(0,2)}:${scheduleHourDay.slice(2,4)}`;
-  
-     // console.log('Comparando:', dayWeekNames[date.getDay()], scheduleWeekDay, 'com slot', scheduleHourDay, slot);
-      return dayWeekNames[date.getDay()] === scheduleWeekDay && slotHourDay === slot;
-    });
-  }
-
   private applyFilters(schedules: Schedule[], filters: ScheduleFilter): Schedule[] {
     return schedules.filter(schedule => {
+        
+    /*
       if (filters.therapist && schedule.team?.id !== filters.therapist) {
         return false;
       }
@@ -320,15 +255,16 @@ export class CalendarScheduleComponent implements OnInit {
       if (filters.discipline && schedule.discipline?.id !== filters.discipline) {
         return false;
       }
-      if (filters.status !== '' && schedule.status !== (filters.status === 'active')) {
+      
+      if (filters.scheduleStatusEnum != '' && schedule.scheduleStatusEnum.toString() !== filters.scheduleStatusEnum) {
         return false;
       }
+        */
       return true;
     });
   }
 
   private updateWeekDays(): void {
-
     const current = this.selectedDate$.value;
     const dayOfWeek = current.getDay();
     const diff = current.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1); // Start from Monday
@@ -370,13 +306,11 @@ export class CalendarScheduleComponent implements OnInit {
 
   private schedulesCache(): Schedule[] {
     let result: Schedule[] = [];
+    console.log('Schedules cache called');
     this.schedules$.subscribe(schedules => {
       result = schedules;
     }).unsubscribe();
-    // If "show only day" is active, filter cached schedules by the currently selected date
-    if (this.showOnlyDay$?.value) {
-      return result.filter(s => this.isSameDay(new Date(s.date), this.selectedDate$.value));
-    }
+    console.log('Schedules cache:', result);
     return result;
   }
 
@@ -388,4 +322,15 @@ export class CalendarScheduleComponent implements OnInit {
   formatTime(slot: string): string {
     return slot;
   }
+
+  classCancelled(schedule: Schedule): boolean {
+    return schedule.scheduleStatusEnum === ScheduleStatusEnum.CANCELLED;
+  } 
+  classActive(schedule: Schedule): boolean {
+    return schedule.scheduleStatusEnum === ScheduleStatusEnum.ACTIVE;
+  } 
+  classSuspended(schedule: Schedule): boolean {
+    return schedule.scheduleStatusEnum === ScheduleStatusEnum.SUSPENDEDTHERAPHY;
+  }
+
 }

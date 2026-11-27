@@ -30,6 +30,10 @@ export class ScheduleService {
   private schedulesActiveByTerapistCache$ = new BehaviorSubject<Schedule[]>([]);
   schedulesActiveByTerapist$ = this.schedulesActiveByTerapistCache$.asObservable();
 
+
+  private schedulesSuspendedByContractCache$ = new BehaviorSubject<Schedule[]>([]);
+  schedulesSuspendedByContract$ = this.schedulesSuspendedByContractCache$.asObservable();
+
   private loadingSubject = new BehaviorSubject<boolean>(false);
   loading$ = this.loadingSubject.asObservable();
 
@@ -69,7 +73,7 @@ export class ScheduleService {
     this.http.get<Schedule[]>(this.apiUrlActive)
       .pipe(
         tap(data => {
-          this.schedulesActiveCache$.next(data);
+          this.schedulesCache$.next(data);
           this.errorSubject.next(null);
           this.loadingSubject.next(false);
         }),
@@ -102,6 +106,25 @@ export class ScheduleService {
         })
       )
       .subscribe();
+  }
+
+  public loadSuspendedSchedulesByContract(contractId: string):  Observable<any> {
+    this.loadingSubject.next(true);
+    return this.http.get<Schedule[]>(`${this.apiUrl}/contract/${contractId}/suspended`)
+      .pipe(
+        tap(data => {
+          this.schedulesSuspendedByContractCache$.next(data);
+          this.errorSubject.next(null);
+          this.loadingSubject.next(false);
+        }),
+        catchError(error => {
+          console.error('Error loading schedules:', error);
+          this.notification.showError('Erro ao buscar agendamentos: ' + (error?.message || error));
+          this.errorSubject.next('Error loading schedules from API');
+          this.loadingSubject.next(false);
+          return of([]);
+        })
+      )
   }
 
   getActiveSchedulesByTerapist(): Observable<Schedule[]> {

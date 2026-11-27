@@ -1,5 +1,4 @@
-<div class="page-container">
-  <div class="calendar-schedule-container">
+<div class="calendar-schedule-container">
   <!-- Header -->
   <div class="schedule-header">
     <div class="header-title">
@@ -7,18 +6,10 @@
     </div>
 
     <div class="header-controls">
-      <!-- View buttons: Semanal / Mensal / Diário -->
-      <button mat-button (click)="setViewMode('day')" [color]="(viewMode$ | async) === 'day' ? 'accent' : null" class="view-toggle">
-        <mat-icon>today</mat-icon>
-        <span>Diário</span>
-      </button>
-      <button mat-button (click)="setViewMode('week')" [color]="(viewMode$ | async) === 'week' ? 'accent' : null" class="view-toggle">
-        <mat-icon>view_week</mat-icon>
-        <span>Semanal</span>
-      </button>
-      <button mat-button (click)="setViewMode('month')" [color]="(viewMode$ | async) === 'month' ? 'accent' : null" class="view-toggle">
-        <mat-icon>calendar_view_month</mat-icon>
-        <span>Mensal</span>
+      <!-- View toggle -->
+      <button mat-button (click)="toggleViewMode()" class="view-toggle">
+        <mat-icon>{{ (viewMode$ | async) === 'week' ? 'calendar_view_month' : 'view_week' }}</mat-icon>
+        <span>{{ (viewMode$ | async) === 'week' ? 'Mensal' : 'Semanal' }}</span>
       </button>
 
       <!-- Navigation -->
@@ -38,11 +29,11 @@
       <button mat-icon-button (click)="goToNextNavigation()">
         <mat-icon>chevron_right</mat-icon>
       </button>
-      
-      <!-- Show only selected day toggle -->
-      <button mat-button (click)="toggleShowOnlyDay()" [color]="(showOnlyDay$ | async) ? 'accent' : null" class="only-day-toggle">
-        <mat-icon>today</mat-icon>
-        <span>{{ (showOnlyDay$ | async) ? 'Apenas dia' : 'Todos os dias' }}</span>
+
+      <!-- Create button -->
+      <button mat-raised-button color="primary" (click)="openCreateDialog()" class="create-btn">
+        <mat-icon>add</mat-icon>
+        <span>Novo Agendamento</span>
       </button>
     </div>
   </div>
@@ -75,7 +66,7 @@
 
     <mat-form-field class="filter-field">
       <mat-label>Filtrar por Status</mat-label>
-      <mat-select formControlName="status">
+      <mat-select formControlName="scheduleStatusEnum">
         <mat-option value="">Todos</mat-option>
         <mat-option value="active">Ativo</mat-option>
         <mat-option value="cancelled">Cancelado</mat-option>
@@ -104,7 +95,6 @@
     </div>
 
     <div class="week-grid" *ngIf="filteredSchedules$ | async as schedules">
-      
       <div class="time-slots-column">
         <div class="time-slot" *ngFor="let slot of timeSlots">
           {{ slot }}
@@ -113,66 +103,31 @@
 
       <div class="day-column" *ngFor="let day of weekDays">
         <div class="slot-container" *ngFor="let slot of timeSlots">
-          <div class="schedule-cards"> 
+          <div class="schedule-cards">
             <mat-card
-              *ngFor="let schedule of getTimeSlotSchedulesByEnum(day.date, slot, schedules)"
+              *ngFor="let schedule of getTimeSlotSchedules(day.date, slot, schedules)"
               class="schedule-card"
-              [class.cancelled]="!schedule.status"
-              (click)="openRegisterDialog(schedule)">
+              [class.cancelled]="this.classCancelled(schedule) ">
               <mat-card-header>
-                <div class="card-patient">Paciente: {{ schedule.contract.patient.firstName }} {{ schedule.contract.patient.lastName }} | Terapia: {{ schedule.therapy.name }} | Terapeuta: {{ schedule.therapist.name }} </div>
-                <div class="card-status" [class.inactive]="!schedule.status">
-                  {{ schedule.status ? 'Ativo' : 'Cancelado' }}
-                </div>
-                <div>
-                  <button mat-icon-button (click)="$event.stopPropagation(); deleteSchedule(schedule)">
-                    <mat-icon>delete</mat-icon>
-                  </button>
+                <div class="card-time">{{ formatTime(schedule.sessionIdEnum.toString()) }}</div>
+                <div class="card-status" [class.inactive]="this.classCancelled(schedule)">
+                  {{ this.classActive(schedule) ? 'Ativo' : 'Cancelado' }}
                 </div>
               </mat-card-header>
+              <mat-card-content>
+                <p class="therapist">{{ schedule.team.id }}</p>
+                <p class="patient">{{ schedule.contract.patient.id }}</p>
+                <p class="discipline">{{ schedule.discipline.id }}</p>
+              </mat-card-content>
+              <mat-card-footer>
+                <button mat-icon-button (click)="openEditDialog(schedule)">
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button mat-icon-button (click)="deleteSchedule(schedule)">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </mat-card-footer>
             </mat-card>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Day view -->
-  <div *ngIf="(viewMode$ | async) === 'day'" class="day-view">
-    <div class="day-grid" *ngIf="(filteredSchedules$ | async) as schedules">
-      <!--
-      <div class="time-slots-column">
-        <div class="time-slot" *ngFor="let slot of timeSlots">
-          {{ slot }}
-        </div>
-      </div>
--->
-      <div class="day-column">
-        <div class="day-header">
-          <div class="day-name">{{ (selectedDate$ | async) |  date: 'EEEE, d \'de\' MMMM \'de\' yyyy': '' : 'pt-BR'  }}</div>
-          
-        </div>
-        <div class="time-slots-column-day">
-          <div class="slot-container-day" *ngFor="let slot of timeSlots">
-            <b>{{ slot }}</b>
-            <div class="schedule-cards">
-              <mat-card class="time-slot-day" *ngFor="let schedule of getTimeSlotSchedulesByEnum((selectedDate$ | async), slot, schedules)"
-                        class="schedule-card"
-                        [class.cancelled]="!schedule.status"
-                        (click)="openRegisterDialog(schedule)">
-                <mat-card-header>
-                  <div class="card-patient">Paciente: {{ schedule.contract.patient.firstName }} {{ schedule.contract.patient.lastName }} | Terapia: {{ schedule.therapy.name }} | Terapeuta: {{ schedule.therapist.name }} </div>
-                  <div class="card-status" [class.inactive]="!schedule.status">
-                    {{ schedule.status ? 'Ativo' : 'Cancelado' }}
-                  </div>
-                  <div class="day-view-card-actions">
-                    <button mat-icon-button (click)="$event.stopPropagation(); deleteSchedule(schedule)" disabled="disabled">
-                      <mat-icon>delete</mat-icon>
-                    </button>
-                  </div>
-                </mat-card-header>
-              </mat-card>
-            </div>
           </div>
         </div>
       </div>
@@ -192,13 +147,12 @@
         [class.other-month]="!dayObj.isCurrentMonth">
         <div class="day-number">{{ dayObj.day }}</div>
         <div class="day-schedules" *ngIf="dayObj.isCurrentMonth">
-          <div *ngFor="let schedule of dayObj.schedules" class="mini-schedule" [class.cancelled]="!schedule.status" (click)="openRegisterDialog(schedule)">
+          <div *ngFor="let schedule of dayObj.schedules" class="mini-schedule" [class.cancelled]="this.classCancelled(schedule)">
             <span class="mini-time">{{ formatTime(schedule.sessionIdEnum.toString()) }}</span>
             <span class="mini-therapist">{{ schedule.team.id }}</span>
           </div>
         </div>
       </div>
     </div>
-  </div>
   </div>
 </div>
