@@ -78,8 +78,8 @@
             <strong *ngIf="getSessionTime(schedule.sessionIdEnum) as sessionTime">{{ sessionTime }}</strong>
           </div>
           <div class="inactive-schedule-details">
-            <span>Equipe: {{ schedule.team.id }}</span>
-            <span>Disciplina: {{ schedule.discipline.id }}</span>
+            <span><b>Terapeuta:</b> {{ schedule.therapist.name }}</span>
+            <span><b>Terapia:</b> {{ schedule.therapy.name }}</span>
           </div>
         </article>
       </ng-container>

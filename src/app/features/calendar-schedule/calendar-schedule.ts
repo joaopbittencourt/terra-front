@@ -21,11 +21,12 @@ import { TherapistService } from '../../shared/services/therapist.service';
 import { PatientService } from '../../shared/services/patient.service';
 
 import { SessionIdEnum } from '../../shared/data/session-id.enum';
+import { ScheduleStatusEnum } from '../../shared/enum/scheduleStatusEnum';
 
 interface ScheduleFilter {
   therapist: string;
   patient: string;
-  discipline: string;
+  therapy: string;
   status: string;
   scheduleStatusEnum: string;
 }
@@ -234,12 +235,20 @@ export class CalendarScheduleComponent implements OnInit {
   }
 
   getTimeSlotSchedules(date: Date, slot: string, schedules: Schedule[]): Schedule[] {
-    
+  
     return schedules.filter((schedule: Schedule) => {
-      console.log(schedule.sessionIdEnum, slot);
-      const scheduleDate = new Date(schedule.date);
-      return this.isSameDay(scheduleDate, date) && schedule.sessionIdEnum.toString() === slot;
+    
+      return this.isWeekday(date, schedule.sessionIdEnum) && this.mountHourStringFromSessionId(schedule.sessionIdEnum) === slot;
+      //return this.isSameDay(scheduleDate, date) && this.mountHourStringFromSessionId(schedule.sessionIdEnum) === slot;
     });
+  }
+
+  private mountHourStringFromSessionId(sessionIdEnum: SessionIdEnum): string {
+    const sessionIdString = sessionIdEnum.toString();
+    const timePart = sessionIdString.split('_')[1];
+    const hour = timePart.slice(0, 2);
+    const minute = timePart.slice(2, 4);
+    return `${hour}:${minute}`;
   }
 
   private applyFilters(schedules: Schedule[], filters: ScheduleFilter): Schedule[] {
@@ -299,9 +308,16 @@ export class CalendarScheduleComponent implements OnInit {
   }
 
   private isSameDay(date1: Date, date2: Date): boolean {
+    //console.log('Comparing dates:', date1, date2);
     return date1.getFullYear() === date2.getFullYear() &&
            date1.getMonth() === date2.getMonth() &&
            date1.getDate() === date2.getDate();
+  }
+
+  private isWeekday(date: Date, sessionIdEnum: SessionIdEnum): boolean {
+    const day = date.getDay();
+    const dayNames = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
+    return dayNames.indexOf(sessionIdEnum.toString().split('_')[0]) === day;
   }
 
   private schedulesCache(): Schedule[] {
@@ -327,7 +343,7 @@ export class CalendarScheduleComponent implements OnInit {
     return schedule.scheduleStatusEnum === ScheduleStatusEnum.CANCELLED;
   } 
   classActive(schedule: Schedule): boolean {
-    return schedule.scheduleStatusEnum === ScheduleStatusEnum.ACTIVE;
+    return schedule.scheduleStatusEnum == ScheduleStatusEnum.ACTIVE;
   } 
   classSuspended(schedule: Schedule): boolean {
     return schedule.scheduleStatusEnum === ScheduleStatusEnum.SUSPENDEDTHERAPHY;

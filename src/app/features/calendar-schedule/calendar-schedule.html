@@ -68,8 +68,8 @@
       <mat-label>Filtrar por Status</mat-label>
       <mat-select formControlName="scheduleStatusEnum">
         <mat-option value="">Todos</mat-option>
-        <mat-option value="active">Ativo</mat-option>
-        <mat-option value="cancelled">Cancelado</mat-option>
+        <mat-option value="ACTIVE">Ativo</mat-option>
+        <mat-option value="CANCELLED">Cancelado</mat-option>
       </mat-select>
     </mat-form-field>
   </div>
@@ -115,9 +115,9 @@
                 </div>
               </mat-card-header>
               <mat-card-content>
-                <p class="therapist">{{ schedule.team.id }}</p>
-                <p class="patient">{{ schedule.contract.patient.id }}</p>
-                <p class="discipline">{{ schedule.discipline.id }}</p>
+                <p class="therapist"><b>Terapeuta:</b>{{ schedule.therapist.name }}</p>
+                <p class="patient"><b>Paciente:</b> {{ schedule.contract.patient.firstName }} {{ schedule.contract.patient.lastName }}</p>
+                <p class="discipline"><b>Terapia:</b> {{ schedule.therapy.name }}</p>
               </mat-card-content>
               <mat-card-footer>
                 <button mat-icon-button (click)="openEditDialog(schedule)">
@@ -149,7 +149,7 @@
         <div class="day-schedules" *ngIf="dayObj.isCurrentMonth">
           <div *ngFor="let schedule of dayObj.schedules" class="mini-schedule" [class.cancelled]="this.classCancelled(schedule)">
             <span class="mini-time">{{ formatTime(schedule.sessionIdEnum.toString()) }}</span>
-            <span class="mini-therapist">{{ schedule.team.id }}</span>
+            <span class="mini-therapist">{{ schedule.therapist.id }}</span>
           </div>
         </div>
       </div>

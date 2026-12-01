@@ -1,5 +1,6 @@
-enum ScheduleStatusEnum{
-    ACTIVE,
-    SUSPENDEDTHERAPHY,
-    CANCELLED
+export enum ScheduleStatusEnum{
+    ACTIVE= 'ACTIVE',
+    SUSPENDEDTHERAPHY= 'SUSPENDEDTHERAPHY',
+    CANCELLED= 'CANCELLED'
+
 }

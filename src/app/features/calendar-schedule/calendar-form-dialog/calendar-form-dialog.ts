@@ -58,8 +58,8 @@ export class CalendarFormDialogComponent {
       sessionId: ['', Validators.required],
       contract: ['', Validators.required],
       patient: ['', Validators.required],
-      team: ['', Validators.required],
-      discipline: ['', Validators.required],
+      therapist: ['', Validators.required],
+      therapy: ['', Validators.required],
       status: [true, Validators.required]
     });
 
@@ -74,8 +74,8 @@ export class CalendarFormDialogComponent {
       sessionIdEnum: schedule.sessionIdEnum,
       contract: schedule.contract.id,
       patient: schedule.contract.patient.id,
-      team: schedule.team.id,
-      discipline: schedule.discipline.id,
+      therapist: schedule.therapist.id,
+      therapy: schedule.therapy.id,
       scheduleStatusEnum: schedule.scheduleStatusEnum
     });
   }
