@@ -14,13 +14,16 @@ import { AuthenticationService } from '../../services/authentication.service';
       <div class="home-card">
         <h1>Bem-vindo ao Terra</h1>
         <p>Para acessar a aplicação é necessário efetuar login.</p>
-        <button mat-raised-button color="primary" (click)="login()">Login com Keycloak</button>
+        <button mat-raised-button color="primary" (click)="login()">Entrar</button>
       </div>
     </div>
   `,
   styles: [
     `
     .home-container {
+      width: 100%;
+      max-width: none;
+      box-sizing: border-box;
       min-height: 100vh;
       display: flex;
       align-items: center;
@@ -29,7 +32,7 @@ import { AuthenticationService } from '../../services/authentication.service';
       color: #fff;
       background-image: radial-gradient(ellipse at center, rgba(0,0,0,0.6), rgba(0,0,0,0.8)), url('/logo-foguete.png');
       background-position: center;
-      background-size: contain;
+      background-size: cover;
       background-repeat: no-repeat;
       background-attachment: fixed;
     }

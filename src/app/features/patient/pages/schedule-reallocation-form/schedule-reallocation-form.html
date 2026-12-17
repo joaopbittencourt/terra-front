@@ -1,0 +1,57 @@
+<h2 mat-dialog-title>Realocar agendamento</h2>
+<mat-dialog-content class="reallocation-form">
+  <p class="schedule-summary">
+    {{ schedule.therapy.name }} · {{ schedule.date | date:'dd/MM/yyyy' }}
+  </p>
+
+  <div *ngIf="loadingTherapists" class="loading">
+    <mat-spinner diameter="28"></mat-spinner>
+    <span>Buscando terapeutas...</span>
+  </div>
+
+  <mat-form-field *ngIf="!loadingTherapists && therapists.length" appearance="outline">
+    <mat-label>Terapeuta</mat-label>
+    <mat-select [formControl]="therapistControl" (selectionChange)="selectTherapist($event.value)">
+      <mat-option *ngFor="let therapist of therapists" [value]="getTherapistId(therapist)">
+        {{ therapist.name }}
+        <span *ngIf="isCurrentTherapist(therapist)"> (atual)</span>
+      </mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <p *ngIf="!loadingTherapists && !therapists.length" class="empty-state">
+    Nenhum terapeuta atende esta terapia.
+  </p>
+
+  <section *ngIf="therapistControl.value && !loadingTherapists" class="available-times">
+    <h3>Horários disponíveis</h3>
+    <mat-radio-group
+      *ngIf="availableSessions.length; else noAvailableTimes"
+      class="session-options"
+      [formControl]="sessionControl">
+      <mat-radio-button *ngFor="let session of availableSessions" [value]="session">
+        {{ getSessionLabel(session) }}
+      </mat-radio-button>
+    </mat-radio-group>
+    <ng-template #noAvailableTimes>
+      <p class="empty-state">Este terapeuta não possui horários disponíveis cadastrados.</p>
+    </ng-template>
+  </section>
+
+  <div *ngIf="saving" class="loading saving">
+    <mat-spinner diameter="24"></mat-spinner>
+    <span>Realocando agendamento...</span>
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [disabled]="saving" (click)="close()">Cancelar</button>
+  <button
+    mat-flat-button
+    color="primary"
+    type="button"
+    [disabled]="saving || loadingTherapists || formInvalid"
+    (click)="reallocate()">
+    Realocar
+  </button>
+</mat-dialog-actions>

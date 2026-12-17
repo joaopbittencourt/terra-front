@@ -310,7 +310,6 @@ this.service.addValor('1', { modalidade: 'Fisioterapia', valor: 150 });
 import { getApiUrl } from '@shared/config/api.config';
 
 const url = getApiUrl('pacientes');
-console.log('URL:', url);
 // Output: URL: http://localhost:3000/api/pacientes
 ```
 
@@ -319,7 +318,6 @@ console.log('URL:', url);
 ```typescript
 import { API_CONFIG } from '@shared/config/api.config';
 
-console.log('API Config:', API_CONFIG);
 // Output completo da configuração
 ```
 

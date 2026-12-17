@@ -36,10 +36,21 @@
   background-color: #e0e0e0;
 }
 
+.view-toggle.selected {
+  color: #3f51b5;
+  background-color: #e8eaf6;
+}
+
+.view-toggle.selected span {
+  color: #3f51b5 !important;
+}
+
 .date-input {
   width: 140px;
   text-align: center;
   padding: 8px;
+  background-color: rgba(255, 255, 255, 0.02);
+  backdrop-filter: blur(15px);
   border: 1px solid #ddd;
   border-radius: 4px;
   font-size: 14px;
@@ -67,6 +78,55 @@
   display: flex;
   justify-content: center;
   padding: 40px;
+}
+
+/* Day View */
+.day-view {
+  padding: 20px;
+  background-color: #fff;
+  border-radius: 4px;
+}
+
+.day-view h2 {
+  margin: 0 0 20px;
+  color: #333;
+  font-size: 20px;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.daily-time-slot {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.daily-time-label {
+  flex: 0 0 72px;
+  padding-top: 12px;
+  color: #555;
+  font-weight: 600;
+}
+
+.daily-schedule-cards {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.daily-schedule-card {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+.empty-day {
+  padding: 24px 0;
+  color: #666;
+  text-align: center;
 }
 
 /* Error */
@@ -103,6 +163,10 @@
 }
 
 .day-column-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 12px;
   text-align: center;
   font-weight: bold;
@@ -119,6 +183,19 @@
   font-size: 18px;
   color: #333;
   margin-top: 4px;
+}
+
+.day-column-header .day-number {
+  margin-top: 0;
+  font-family: inherit;
+  font-weight: inherit;
+}
+
+.day-column-header .day-name {
+  color: #333 !important;
+  font-family: inherit;
+  font-size: 18px !important;
+  font-weight: inherit !important;
 }
 
 .week-grid {
@@ -221,7 +298,6 @@
 
 .schedule-card:hover {
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  transform: translateY(-2px);
 }
 
 .schedule-card.cancelled {
@@ -230,18 +306,38 @@
   opacity: 0.6;
 }
 
+.schedule-card.suspended {
+  background-color: #fff3e0;
+  border-left-color: #ff9800;
+  opacity: 0.8;
+}
+
 .schedule-card mat-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   margin: -8px -8px 4px -8px;
   padding: 4px 8px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
 }
 
+.card-patient-title {
+  min-width: 0;
+  flex: 1;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1f2937;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .card-time {
-  font-weight: bold;
-  font-size: 11px;
+  font-weight: 700;
+  font-size: 12px;
+  color: #1f2937;
+  margin-right: 8px;
 }
 
 .card-status {
@@ -254,6 +350,22 @@
 
 .card-status.inactive {
   background-color: #f44336;
+}
+
+.cancel-schedule-icon {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  padding: 0;
+  line-height: 28px;
+  border-radius: 0;
+  background: transparent;
+  color: #c62828;
+}
+
+.cancel-schedule-icon:hover {
+  background: transparent;
+  color: #a61f1f;
 }
 
 .schedule-card mat-card-content {
@@ -379,16 +491,44 @@
   opacity: 0.6;
 }
 
+.mini-schedule.suspended {
+  background-color: #fff3e0;
+  border-left-color: #ff9800;
+  opacity: 0.8;
+}
+
 .mini-time {
   font-weight: bold;
   color: #1976d2;
 }
 
-.mini-therapist {
+.mini-patient {
   color: #666;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.mini-cancel {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  padding: 0;
+  line-height: 24px;
+  border-radius: 0;
+  background: transparent;
+  color: #c62828;
+}
+
+.mini-cancel:hover {
+  background: transparent;
+  color: #a61f1f;
+}
+
+.mini-cancel mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
 }
 
 /* Responsive */
@@ -475,6 +615,23 @@
   .month-day {
     min-height: 80px;
   }
+
+  .day-view {
+    padding: 12px;
+  }
+
+  .daily-time-slot {
+    gap: 8px;
+  }
+
+  .daily-time-label {
+    flex-basis: 52px;
+  }
+
+  .daily-schedule-card {
+    flex-basis: 100%;
+    max-width: none;
+  }
 }
 
 /* Accessibility / Readability overrides */
@@ -500,4 +657,20 @@
 
 /* Ensure mini-schedules are also readable */
 .mini-schedule { font-size: 13px !important; }
+
+@media (max-width: 768px) {
+  .day-column-header {
+    gap: 2px;
+    padding: 8px 2px;
+  }
+
+  .day-column-header .day-name {
+    font-size: 11px !important;
+  }
+
+  .day-column-header .day-number {
+    margin-top: 0;
+    font-size: 11px !important;
+  }
+}
 

@@ -1,21 +1,77 @@
-<h2 mat-dialog-title>
-  {{ data?.mode === 'create' ? 'Novo Agendamento' : 'Editar Agendamento' }}
+<h2 mat-dialog-title class="dialog-title">
+  <span class="dialog-title-icon">
+    <mat-icon>{{ data?.mode === 'register' ? 'edit_note' : 'event' }}</mat-icon>
+  </span>
+  <span class="dialog-title-copy">
+    <span class="dialog-kicker">{{ data?.mode === 'register' ? 'ATENDIMENTO' : 'AGENDA' }}</span>
+    <span class="dialog-title-text">
+      {{ data?.mode === 'create' ? 'Novo Agendamento' : (data?.mode === 'edit' ? 'Editar Agendamento' : 'Registrar Sessão') }}
+    </span>
+  </span>
 </h2>
 
-<mat-dialog-content>
+<mat-dialog-content [class.register-dialog-content]="data?.mode === 'register'">
+  <div *ngIf="data?.mode === 'register'">
+    <div class="register-info">
+      <div class="register-info-item">
+        <mat-icon>person</mat-icon>
+        <span><small>Paciente</small><strong>{{ displayPatientName }}</strong></span>
+      </div>
+      <div class="register-info-item">
+        <mat-icon>medical_services</mat-icon>
+        <span><small>Terapeuta</small><strong>{{ displayTherapistName }}</strong></span>
+      </div>
+      <div class="register-info-item">
+        <mat-icon>healing</mat-icon>
+        <span><small>Terapia</small><strong>{{ displayTherapyName }}</strong></span>
+      </div>
+      <div class="register-info-item">
+        <mat-icon>schedule</mat-icon>
+        <span><small>Horário</small><strong>{{ displaySessionLabel }}</strong></span>
+      </div>
+    </div>
+    <div class="form-section-heading">
+      <h3>Registro da sessão</h3>
+      <p>Informe a data e descreva o atendimento realizado.</p>
+    </div>
+    <form [formGroup]="form" class="register-form">
+      <mat-form-field class="full-width" appearance="outline">
+        <mat-label>Data</mat-label>
+         <input matInput
+           [matDatepicker]="registerDatePicker"
+           [matDatepickerFilter]="allowedDatesFilter"
+           formControlName="date"
+           required>
+        <mat-datepicker-toggle matSuffix [for]="registerDatePicker"></mat-datepicker-toggle>
+        <mat-datepicker #registerDatePicker></mat-datepicker>
+        <mat-error *ngIf="form.get('date')?.hasError('required')">Data é obrigatória</mat-error>
+        <mat-error *ngIf="form.get('date')?.hasError('weekdayMismatch')">Data selecionada não corresponde ao dia da semana do horário escolhido</mat-error>
+      </mat-form-field>
+
+      <mat-form-field class="full-width description-field" appearance="outline">
+        <mat-label>Prontuário da sessão</mat-label>
+        <textarea matInput rows="8" formControlName="description" placeholder="Digite aqui o prontuário da sessão..."></textarea>
+        <mat-error *ngIf="form.get('description')?.hasError('required')">Descrição é obrigatória</mat-error>
+      </mat-form-field>
+    </form>
+  </div>
+
+  <div *ngIf="data?.mode !== 'register'">
   <form [formGroup]="form">
     <!-- Date -->
     <mat-form-field class="full-width">
       <mat-label>Data</mat-label>
-      <input matInput
-             [matDatepicker]="datePicker"
-             formControlName="date"
-             required>
+            <input matInput
+              [matDatepicker]="datePicker"
+              [matDatepickerFilter]="allowedDatesFilter"
+              formControlName="date"
+              required>
       <mat-datepicker-toggle matSuffix [for]="datePicker"></mat-datepicker-toggle>
       <mat-datepicker #datePicker></mat-datepicker>
       <mat-error *ngIf="form.get('date')?.hasError('required')">
         Data é obrigatória
       </mat-error>
+      <mat-error *ngIf="form.get('date')?.hasError('weekdayMismatch')">Data selecionada não corresponde ao dia da semana do horário escolhido</mat-error>
     </mat-form-field>
 
     <!-- Session ID (Time Slot) -->
@@ -86,14 +142,16 @@
       </mat-slide-toggle>
     </div>
   </form>
+  </div>
 </mat-dialog-content>
 
-<mat-dialog-actions align="end">
-  <button mat-button (click)="onCancel()" [disabled]="isSubmitting">
+<mat-dialog-actions align="end" class="dialog-actions">
+  <button mat-button class="dialog-cancel" (click)="onCancel()" [disabled]="isSubmitting">
     Cancelar
   </button>
-  <button mat-raised-button color="primary" (click)="onSubmit()"
+  <button mat-flat-button color="primary" class="dialog-submit" (click)="onSubmit()"
           [disabled]="form.invalid || isSubmitting">
-    {{ isSubmitting ? 'Salvando...' : 'Salvar' }}
+    <mat-icon>{{ data?.mode === 'register' ? 'send' : 'save' }}</mat-icon>
+    {{ isSubmitting ? (data?.mode === 'register' ? 'Enviando...' : 'Salvando...') : (data?.mode === 'register' ? 'Enviar' : 'Salvar') }}
   </button>
 </mat-dialog-actions>

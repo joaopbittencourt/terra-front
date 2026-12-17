@@ -17,7 +17,6 @@
 //    const token = keycloak.getToken();
 //    
 //    if (token) {
-//      console.log('💪 FORCE TOKEN INTERCEPTOR: Adicionando token à requisição', req.url);
 //      
 //      // Clone a requisição e adiciona o header Authorization
 //      const clonedReq = req.clone({
@@ -26,7 +25,6 @@
 //        }
 //      });
 //      
-//      console.log('✅ Token adicionado:', clonedReq.headers.get('Authorization'));
 //      return next(clonedReq);
 //    } else {
 //      console.warn('⚠️ FORCE TOKEN INTERCEPTOR: Token não disponível para', req.url);

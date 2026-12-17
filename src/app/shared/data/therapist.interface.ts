@@ -8,6 +8,7 @@ export interface Therapist {
     professionalRegistration?: string; // Professional registration number
     therapies?: string[]; // IDs of therapies this therapist offers
     sessionsId?: SessionIdEnum[];
+    session?: String;
     contractType?: 'percentage' | 'fixed';
     percentage?: number | null;
     remuneration?: number | null;

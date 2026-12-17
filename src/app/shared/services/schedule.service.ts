@@ -5,13 +5,16 @@ import { catchError, tap } from 'rxjs/operators';
 import { Schedule } from '../data/schedule.interface';
 import { getApiUrl } from '../config/api.config';
 import { NotificationService } from '../../services/notification/notification';
+import { AuthenticationService } from '../../services/authentication.service';
 import { ScheduleDTO } from '../data/schedule-dto.interface';
+import { ScheduleReallocationDTO } from '../data/schedule-reallocationDTO.interface';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ScheduleService {
   private notification = inject(NotificationService);
+  private readonly authenticationService = inject(AuthenticationService);
   private apiUrl = getApiUrl('schedules'); // Parameterized remote API URL
   private apiUrlActive = getApiUrl('schedulesActive');
   private apiUrlActiveByTerapist = getApiUrl('schedulesActiveByTerapist'); // Parameterized remote API URL for active schedules by therapist
@@ -42,7 +45,16 @@ export class ScheduleService {
 
   constructor(private http: HttpClient) {
     //this.loadAllSchedules();
-    this.loadActiveSchedules();
+    this.loadSchedulesForCurrentUser();
+  }
+
+  private loadSchedulesForCurrentUser(silent = false): void {
+    if (this.authenticationService.hasRoles(['ROLE_TERAPIST'])) {
+      this.loadActiveSchedulesByTerapist(silent);
+      return;
+    }
+
+    this.loadActiveSchedules(silent);
   }
 
   /**
@@ -53,7 +65,7 @@ export class ScheduleService {
     this.http.get<Schedule[]>(this.apiUrl)
       .pipe(
         tap(data => {
-          this.schedulesCache$.next(data);
+          this.updateSchedulesCacheIfChanged(data);
           this.errorSubject.next(null);
           this.loadingSubject.next(false);
         }),
@@ -68,44 +80,65 @@ export class ScheduleService {
       .subscribe();
   }
 
-  private loadActiveSchedules(): void {
-    this.loadingSubject.next(true);
+  private loadActiveSchedules(silent = false): void {
+    if (!silent) {
+      this.loadingSubject.next(true);
+    }
     this.http.get<Schedule[]>(this.apiUrlActive)
       .pipe(
         tap(data => {
-          this.schedulesCache$.next(data);
+          this.updateSchedulesCacheIfChanged(data);
           this.errorSubject.next(null);
-          this.loadingSubject.next(false);
+          if (!silent) {
+            this.loadingSubject.next(false);
+          }
         }),
         catchError(error => {
           console.error('Error loading schedules:', error);
-          this.notification.showError('Erro ao buscar agendamentos: ' + (error?.message || error));
+          if (!silent) {
+            this.notification.showError('Erro ao buscar agendamentos: ' + (error?.message || error));
+          }
           this.errorSubject.next('Error loading schedules from API');
-          this.loadingSubject.next(false);
+          if (!silent) {
+            this.loadingSubject.next(false);
+          }
           return of([]);
         })
       )
       .subscribe();
   }
 
-  private loadActiveSchedulesByTerapist(): void {
-    this.loadingSubject.next(true);
+  private loadActiveSchedulesByTerapist(silent = false): void {
+    if (!silent) {
+      this.loadingSubject.next(true);
+    }
     this.http.get<Schedule[]>(this.apiUrlActiveByTerapist)
       .pipe(
         tap(data => {
-          this.schedulesActiveByTerapistCache$.next(data);
+          this.updateSchedulesCacheIfChanged(data);
+          this.updateTherapistSchedulesCacheIfChanged(data);
           this.errorSubject.next(null);
-          this.loadingSubject.next(false);
+          if (!silent) {
+            this.loadingSubject.next(false);
+          }
         }),
         catchError(error => {
           console.error('Error loading schedules:', error);
-          this.notification.showError('Erro ao buscar agendamentos: ' + (error?.message || error));
+          if (!silent) {
+            this.notification.showError('Erro ao buscar agendamentos: ' + (error?.message || error));
+          }
           this.errorSubject.next('Error loading schedules from API');
-          this.loadingSubject.next(false);
+          if (!silent) {
+            this.loadingSubject.next(false);
+          }
           return of([]);
         })
       )
       .subscribe();
+  }
+
+  public getAllActiveSchedulesByTerapist(therapistId: string): Observable<Schedule[]> {
+    return this.http.get<Schedule[]>(`${this.apiUrlActiveByTerapist}/${therapistId}`)
   }
 
   public loadSuspendedSchedulesByContract(contractId: string):  Observable<any> {
@@ -137,7 +170,7 @@ export class ScheduleService {
     return this.http.get<Schedule[]>(`${this.apiUrl}/contract/${contractId}`)
       .pipe(
         tap(data => {
-          this.schedulesCache$.next(data);
+          this.updateSchedulesCacheIfChanged(data);
           this.errorSubject.next(null);
           this.loadingSubject.next(false);
         }),
@@ -170,6 +203,47 @@ export class ScheduleService {
       );
   }
 
+  cancelScheduleSupensed(scheduleId: string): Observable<Schedule> {
+    this.loadingSubject.next(true);
+    return this.http.delete<Schedule>(`${this.apiUrl}/cancel/${scheduleId}`)
+      .pipe(
+        tap(() => {
+          this.removeScheduleFromCaches(scheduleId);
+          this.errorSubject.next(null);
+          this.loadingSubject.next(false);
+        }),
+        catchError(error => {
+          console.error('Error canceling schedule:', error);
+          this.notification.showError('Erro ao cancelar agendamento: ' + (error?.message || error));
+          this.errorSubject.next(`Error canceling schedule: ${error.message}`);
+          this.loadingSubject.next(false);
+          return throwError(() => error);
+        })
+      );
+  } 
+
+  reallocationSchedule(scheduleReallocationDTO: ScheduleReallocationDTO): Observable<Schedule> {
+    this.loadingSubject.next(true);
+    return this.http.post<Schedule>(`${this.apiUrl}/reallocate`, scheduleReallocationDTO)
+      .pipe(
+        tap(updatedSchedule => {
+          const scheduleId = String(scheduleReallocationDTO.scheduleId);
+          this.upsertScheduleInCaches(
+            updatedSchedule.id ? updatedSchedule : { ...updatedSchedule, id: scheduleId }
+          );
+          this.removeScheduleFromSuspendedCache(scheduleId);
+          this.errorSubject.next(null);
+          this.loadingSubject.next(false);
+        }),
+        catchError(error => {
+          console.error('Error reallocating schedule:', error);
+          this.notification.showError('Erro ao realocar agendamento: ' + (error?.message || error));
+          this.errorSubject.next(`Error reallocating schedule: ${error.message}`);
+          this.loadingSubject.next(false);
+          return throwError(() => error);
+        })
+      );
+  } 
 
   /**
    * Get all schedules
@@ -224,17 +298,7 @@ export class ScheduleService {
     return this.http.post<Schedule>(this.apiUrlCreate, schedule)
       .pipe(
         tap(newSchedule => {
-          const currentSchedules = this.schedulesCache$.value;
-          const nextSchedules = [...currentSchedules];
-          const index = nextSchedules.findIndex(s => String(s.id) === String(newSchedule.id));
-
-          if (index !== -1) {
-            nextSchedules[index] = { ...nextSchedules[index], ...newSchedule };
-          } else {
-            nextSchedules.push(newSchedule);
-          }
-
-          this.schedulesCache$.next(nextSchedules);
+          this.upsertScheduleInCaches(newSchedule);
           this.errorSubject.next(null);
           this.loadingSubject.next(false);
         }),
@@ -250,6 +314,7 @@ export class ScheduleService {
 
   setRegisterAppointment( contractId: string, payload: any): Observable<unknown> {
     return this.http.post(`${this.apiUrlCreate}/${contractId}`, payload).pipe(
+      tap(() => this.refresh()),
       catchError(err => {
         console.error('Error registering appointment', err);
         this.notification.showError('Erro ao registrar consulta: ' + (err?.message || err));
@@ -271,6 +336,7 @@ export class ScheduleService {
     this.loadingSubject.next(true);
     return this.http.post(url, payload).pipe(
       tap(() => {
+        this.refresh();
         this.errorSubject.next(null);
         this.loadingSubject.next(false);
       }),
@@ -292,17 +358,9 @@ export class ScheduleService {
     return this.http.put<Schedule>(`${this.apiUrlCreate}/${id}`, schedule)
       .pipe(
         tap(updatedSchedule => {
-          const currentSchedules = this.schedulesCache$.value;
-          const nextSchedules = [...currentSchedules];
-          const index = nextSchedules.findIndex(s => String(s.id) === String(id || updatedSchedule.id));
-
-          if (index > -1) {
-            nextSchedules[index] = { ...nextSchedules[index], ...updatedSchedule };
-          } else {
-            nextSchedules.push(updatedSchedule);
-          }
-
-          this.schedulesCache$.next(nextSchedules);
+          this.upsertScheduleInCaches(
+            updatedSchedule.id ? updatedSchedule : { ...updatedSchedule, id }
+          );
           this.errorSubject.next(null);
           this.loadingSubject.next(false);
         }),
@@ -324,8 +382,7 @@ export class ScheduleService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`)
       .pipe(
         tap(() => {
-          const currentSchedules = this.schedulesCache$.value;
-          this.schedulesCache$.next(currentSchedules.filter(s => s.id !== id));
+          this.removeScheduleFromCaches(id);
           this.errorSubject.next(null);
           this.loadingSubject.next(false);
         }),
@@ -343,6 +400,80 @@ export class ScheduleService {
    * Refresh schedules from API
    */
   refresh(): void {
-    this.loadActiveSchedules();
+    this.loadSchedulesForCurrentUser();
+  }
+
+  refreshSilently(): void {
+    this.loadSchedulesForCurrentUser(true);
+  }
+
+  private upsertScheduleInCaches(schedule: Schedule): void {
+    this.upsertSchedule(this.schedulesCache$, schedule);
+    this.upsertSchedule(this.schedulesActiveCache$, schedule);
+    this.upsertSchedule(this.schedulesActiveByTerapistCache$, schedule);
+  }
+
+  private upsertSchedule(
+    cache: BehaviorSubject<Schedule[]>,
+    schedule: Schedule
+  ): void {
+    if (!schedule.id) {
+      cache.next([...cache.value, schedule]);
+      return;
+    }
+
+    const schedules = [...cache.value];
+    const index = schedules.findIndex(item => String(item.id) === String(schedule.id));
+
+    if (index > -1) {
+      schedules[index] = { ...schedules[index], ...schedule };
+    } else {
+      schedules.push(schedule);
+    }
+
+    cache.next(schedules);
+  }
+
+  private removeScheduleFromCaches(scheduleId: string): void {
+    this.removeSchedule(this.schedulesCache$, scheduleId);
+    this.removeSchedule(this.schedulesActiveCache$, scheduleId);
+    this.removeSchedule(this.schedulesActiveByTerapistCache$, scheduleId);
+    this.removeScheduleFromSuspendedCache(scheduleId);
+  }
+
+  private removeSchedule(
+    cache: BehaviorSubject<Schedule[]>,
+    scheduleId: string
+  ): void {
+    cache.next(
+      cache.value.filter(schedule => String(schedule.id) !== String(scheduleId))
+    );
+  }
+
+  private removeScheduleFromSuspendedCache(scheduleId: string): void {
+    this.removeSchedule(this.schedulesSuspendedByContractCache$, scheduleId);
+  }
+
+  private updateSchedulesCacheIfChanged(schedules: Schedule[]): void {
+    if (this.scheduleSignature(this.schedulesCache$.value) !== this.scheduleSignature(schedules)) {
+      this.schedulesCache$.next(schedules);
+    }
+  }
+
+  private updateTherapistSchedulesCacheIfChanged(schedules: Schedule[]): void {
+    if (
+      this.scheduleSignature(this.schedulesActiveByTerapistCache$.value) !==
+      this.scheduleSignature(schedules)
+    ) {
+      this.schedulesActiveByTerapistCache$.next(schedules);
+    }
+  }
+
+  private scheduleSignature(schedules: Schedule[]): string {
+    return JSON.stringify(
+      [...schedules].sort((first, second) =>
+        String(first.id ?? '').localeCompare(String(second.id ?? ''))
+      )
+    );
   }
 }

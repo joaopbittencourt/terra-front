@@ -25,44 +25,54 @@
 	border: 1px solid rgba(255,255,255,0.04);
 }
 
-.inactive-schedule-item {
-	position: relative;
-	display: block;
-	margin: 0 -8px 8px;
-	padding: 10px 8px;
-	border-radius: 6px;
-	border: 1px solid rgba(255,255,255,0.08);
-	cursor: pointer;
+.patient-schedules {
+	margin-bottom: 24px;
 }
 
-.inactive-schedule-item:last-child {
-	margin-bottom: 0;
+.patient-schedules h2 {
+	margin-top: 0;
 }
 
-.inactive-schedule-date {
+.patient-schedule-item {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	font-weight: 600;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 8px;
+	padding: 10px;
+	border: 1px solid rgba(255,255,255,0.08);
+	border-radius: 6px;
 }
 
-.inactive-schedule-date mat-icon {
-	width: 18px;
-	height: 18px;
-	font-size: 18px;
-}
-
-.inactive-schedule-details {
+.patient-schedule-details {
 	display: grid;
 	gap: 4px;
-	margin: 6px 0 0 26px;
+	min-width: 0;
 	font-size: 0.9em;
-	opacity: 0.8;
 }
 
-.empty-inactive-schedules {
-	margin: 0;
-	opacity: 0.7;
+.patient-schedule-title {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.patient-schedule-status {
+	padding: 2px 6px;
+	border-radius: 4px;
+	background: rgba(255,255,255,0.08);
+	font-size: 0.85em;
+}
+
+.patient-schedule-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.patient-schedule-actions button {
+	white-space: nowrap;
 }
 
 /* Espaçamento entre painéis de sessão (mat-expansion-panel) */

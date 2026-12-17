@@ -104,10 +104,11 @@ body::after {
 }
 
 .mat-mdc-table {
-  background: rgba(18, 12, 35, 0.35);
-  backdrop-filter: blur(12px);
-  border-radius: 12px;
-  border: 1px solid rgba(147, 51, 234, 0.25);
+  --mat-table-background-color: rgba(255, 255, 255, 0.02);
+  background-color: var(--mat-table-background-color);
+  backdrop-filter: blur(15px);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.04);
 }
 
 .mat-mdc-dialog-container {
@@ -189,8 +190,8 @@ nav {
 }
 
 .mat-mdc-form-field-appearance-fill .mat-mdc-form-field-flex {
-  background-color: rgba(31, 23, 57, 0.25);
-  backdrop-filter: blur(8px);
+  background-color: rgba(255, 255, 255, 0.02);
+  backdrop-filter: blur(15px);
   border: 1px solid rgba(147, 51, 234, 0.15);
   border-radius: 8px;
 }
@@ -254,8 +255,8 @@ h2 {
   }
 
   .mdc-text-field {
-    background-color: rgba(31, 23, 57, 0.25);
-    backdrop-filter: blur(8px);
+    background-color: rgba(255, 255, 255, 0.02);
+    backdrop-filter: blur(15px);
     border: 1px solid rgba(147, 51, 234, 0.15);
     border-radius: 8px;
   }
@@ -263,6 +264,18 @@ h2 {
   .mat-mdc-form-field-label {
     color: rgba(226, 226, 255, 0.7);
   }
+}
+
+.mat-mdc-paginator {
+  --mat-paginator-container-background-color: rgba(255, 255, 255, 0.02);
+  backdrop-filter: blur(15px);
+}
+
+.mat-mdc-menu-panel {
+  --mat-menu-container-color: rgba(255, 255, 255, 0.02);
+  backdrop-filter: blur(15px);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
 }
 
 .mat-mdc-select-panel {

@@ -33,7 +33,6 @@ export class HealthPlansComponent implements AfterViewInit {
 
   loadPlans() {
     this.healthPlanService.getAll().subscribe((plans: healthInsurance[]) => {
-      console.log('Health Plans loaded:', plans);
       this.plans.data = plans;
     });
   }

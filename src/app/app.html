@@ -1,187 +1,138 @@
 <ng-container *ngIf="isLoggedIn(); else publicContent">
-  <mat-toolbar>
-  <button mat-icon-button (click)="sidenav.toggle()">
-    <mat-icon>menu</mat-icon>
-  </button>
-  <span style="margin-left: 8px">Terra - Administração</span>
-  <span style="flex: 1"></span>
-  <nav>
+  <mat-toolbar class="app-toolbar">
+    <button mat-icon-button class="mobile-menu-toggle" (click)="sidenav.toggle()" aria-label="Abrir menu">
+      <mat-icon>menu</mat-icon>
+    </button>
+    <div class="app-brand">
+      <span class="clinic-logo-frame">
+        <img class="clinic-logo" src="/logo-foguete.png" alt="Logo da clínica Terra">
+      </span>
+      <span class="app-title">Terra - Administração</span>
+    </div>
+    <span style="flex: 1"></span>
+    <nav class="desktop-nav">
+      <a mat-button routerLink="/dashboard" routerLinkActive="active-link">
+        <mat-icon>dashboard</mat-icon>
+        Dashboard
+      </a>
+      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_TERAPIST', 'ROLE_ADMIN'])) {
+        <a mat-button routerLink="/calendar-schedule" routerLinkActive="active-link">
+          <mat-icon>calendar_month</mat-icon>
+          Agendamentos
+        </a>
+        <a mat-button routerLink="/paciente" routerLinkActive="active-link">
+          <mat-icon>people</mat-icon>
+          Pacientes
+        </a>
+      }
+      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
+        <button mat-button [matMenuTriggerFor]="registrationsMenu">
+          Cadastros
+          <mat-icon>arrow_drop_down</mat-icon>
+        </button>
+        <button mat-button [matMenuTriggerFor]="financeMenu">
+          Financeiro
+          <mat-icon>arrow_drop_down</mat-icon>
+        </button>
+      }
+      <a mat-button routerLink="/about" routerLinkActive="active-link">Sobre</a>
+    </nav>
 
-    <a mat-button routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{exact: true}">
-      <mat-icon>dashboard</mat-icon>
-      Dashboard
-    </a>
-    @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_TERAPIST', 'ROLE_ADMIN'])) {
-      <a mat-button routerLink="/paciente" routerLinkActive="active-link">
-        <mat-icon>people</mat-icon>
-        Pacientes
-      </a>
-    }
+    <button mat-button class="profile-button" (click)="openProfile()" aria-label="Abrir perfil" title="Perfil">
+      <mat-icon>account_circle</mat-icon>
+      <span class="profile-name">{{ getUserName() }}</span>
+    </button>
+  </mat-toolbar>
+
+  <mat-menu #registrationsMenu="matMenu">
     @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
-      <a mat-button routerLink="/modalidade" routerLinkActive="active-link">
+      <a mat-menu-item routerLink="/modalidade">
         <mat-icon>category</mat-icon>
-        Modalidades
+        <span>Modalidades</span>
       </a>
-    }
-    @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
-      <a mat-button routerLink="/terapia" routerLinkActive="active-link">
+      <a mat-menu-item routerLink="/terapia">
         <mat-icon>healing</mat-icon>
-        Terapias
+        <span>Terapias</span>
       </a>
-    }
-    @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
-      <a mat-button routerLink="/terapeuta" routerLinkActive="active-link">
+      <a mat-menu-item routerLink="/terapeuta">
         <mat-icon>person</mat-icon>
-        Terapeutas
+        <span>Terapeutas</span>
       </a>
-    }
-    @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
-      <a mat-button routerLink="/planosaude" routerLinkActive="active-link">
+      <a mat-menu-item routerLink="/planosaude">
         <mat-icon>local_hospital</mat-icon>
-        Planos de Saúde
-      </a>
-    }
-    @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
-      <a mat-button routerLink="/guides" routerLinkActive="active-link">
-        <mat-icon>description</mat-icon>
-        Guias
-      </a>
-    }
-    @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
-      <a mat-button routerLink="/financial" routerLinkActive="active-link">
-        <mat-icon>account_balance</mat-icon>
-        Financeiro
-      </a>
-    }
-    @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
-      <a mat-button routerLink="/bank-accounts" routerLinkActive="active-link">
-        <mat-icon>account_balance_wallet</mat-icon>
-        Contas bancárias
+        <span>Planos de saúde</span>
       </a>
     }
     @if (hasRoles(['ROLE_ADMIN'])) {
-      <a mat-button routerLink="/users" routerLinkActive="active-link">
+      <a mat-menu-item routerLink="/users">
         <mat-icon>manage_accounts</mat-icon>
-        Usuários
+        <span>Usuários</span>
       </a>
     }
     @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
-      <a mat-button routerLink="/service-package" routerLinkActive="active-link">
+      <a mat-menu-item routerLink="/service-package">
         <mat-icon>all_inclusive</mat-icon>
-        Pacotes de Serviço
+        <span>Pacotes de serviços</span>
       </a>
     }
-    @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_TERAPIST', 'ROLE_ADMIN'])) {
-      <a mat-button routerLink="/calendar-schedule" routerLinkActive="active-link">
-        <mat-icon>calendar_month</mat-icon>
-        Agendamentos
-      </a>
-    }
-  </nav>
-  
-  <button mat-button (click)="openProfile()" style="margin-left: 12px" aria-label="Abrir perfil" title="Perfil">
-    <mat-icon>account_circle</mat-icon>
-    <span style="margin-right:8px">{{ getUserName() }}</span>
-  </button>
-  </mat-toolbar>
+  </mat-menu>
 
-  <mat-sidenav-container style="height: calc(100vh - 64px)">
-  <mat-sidenav #sidenav mode="side" class="mat-elevation-z4" style="width: 250px">
-    <mat-nav-list>
-      
-      <a disabled="!hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_TERAPIST', 'ROLE_ADMIN'])" mat-list-item routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{exact: true}">
-        <mat-icon matListItemIcon>dashboard</mat-icon>
-        <span matListItemTitle>Dashboard</span>
+  <mat-menu #financeMenu="matMenu">
+    @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
+      <a mat-menu-item routerLink="/guides">
+        <mat-icon>description</mat-icon>
+        <span>Guias</span>
       </a>
-      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_TERAPIST', 'ROLE_ADMIN'])) {
-        <a *ngIf="hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_TERAPIST', 'ROLE_ADMIN'])" mat-list-item routerLink="/paciente" routerLinkActive="active-link">
-          <mat-icon matListItemIcon>people</mat-icon>
-          <span matListItemTitle>Pacientes</span>
+      <a mat-menu-item routerLink="/financial">
+        <mat-icon>account_balance</mat-icon>
+        <span>Financeiro</span>
+      </a>
+    }
+    @if (hasRoles(['ROLE_ADMIN'])) {
+      <a mat-menu-item routerLink="/bank-accounts">
+        <mat-icon>account_balance_wallet</mat-icon>
+        <span>Contas bancárias</span>
+      </a>
+    }
+  </mat-menu>
+
+  <mat-sidenav-container class="app-sidenav-container">
+    <mat-sidenav #sidenav [mode]="isMobile ? 'over' : 'side'" class="app-sidenav mat-elevation-z4">
+      <mat-nav-list>
+        <a mat-list-item routerLink="/dashboard" routerLinkActive="active-link">
+          <mat-icon matListItemIcon>dashboard</mat-icon>
+          <span matListItemTitle>Dashboard</span>
         </a>
-      }
-      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
-        <a mat-list-item routerLink="/modalidade" routerLinkActive="active-link">
-          <mat-icon matListItemIcon>category</mat-icon>
-          <span matListItemTitle>Modalidades</span>
+        @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_TERAPIST', 'ROLE_ADMIN'])) {
+          <a mat-list-item routerLink="/calendar-schedule" routerLinkActive="active-link">
+            <mat-icon matListItemIcon>calendar_month</mat-icon>
+            <span matListItemTitle>Agendamentos</span>
+          </a>
+          <a mat-list-item routerLink="/paciente" routerLinkActive="active-link">
+            <mat-icon matListItemIcon>people</mat-icon>
+            <span matListItemTitle>Pacientes</span>
+          </a>
+        }
+        @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
+          <a mat-list-item [matMenuTriggerFor]="registrationsMenu">
+            <mat-icon matListItemIcon>folder</mat-icon>
+            <span matListItemTitle>Cadastros</span>
+            <mat-icon matListItemMeta>arrow_right</mat-icon>
+          </a>
+          <a mat-list-item [matMenuTriggerFor]="financeMenu">
+            <mat-icon matListItemIcon>payments</mat-icon>
+            <span matListItemTitle>Financeiro</span>
+            <mat-icon matListItemMeta>arrow_right</mat-icon>
+          </a>
+        }
+        <a mat-list-item routerLink="/about" routerLinkActive="active-link">
+          <span matListItemTitle>Sobre</span>
         </a>
-      }
-      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
-        <a mat-list-item routerLink="/terapia" routerLinkActive="active-link">
-          <mat-icon matListItemIcon>healing</mat-icon>
-          <span matListItemTitle>Terapias</span>
-        </a>
-      }
-      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
-        <a mat-list-item routerLink="/terapeuta" routerLinkActive="active-link">
-          <mat-icon matListItemIcon>person</mat-icon>
-          <span matListItemTitle>Terapeutas</span>
-        </a>
-      }
-      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
-        <a mat-list-item routerLink="/planosaude" routerLinkActive="active-link">
-          <mat-icon matListItemIcon>local_hospital</mat-icon>
-          <span matListItemTitle>Planos de Saúde</span>
-        </a>
-      }
-      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
-        <a mat-list-item routerLink="/guides" routerLinkActive="active-link">
-          <mat-icon matListItemIcon>description</mat-icon>
-          <span matListItemTitle>Guias</span>
-        </a>
-      }
-      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
-        <a mat-list-item routerLink="/financial" routerLinkActive="active-link">
-          <mat-icon matListItemIcon>account_balance</mat-icon>
-          <span matListItemTitle>Financeiro</span>
-        </a>
-      }
-      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN'])) {
-        <a mat-list-item routerLink="/bank-accounts" routerLinkActive="active-link">
-          <mat-icon matListItemIcon>account_balance_wallet</mat-icon>
-          <span matListItemTitle>Contas bancárias</span>
-        </a>
-      }
-      @if (hasRoles(['ROLE_ADMIN'])) {
-        <a mat-list-item routerLink="/users" routerLinkActive="active-link">
-          <mat-icon matListItemIcon>manage_accounts</mat-icon>
-          <span matListItemTitle>Usuários</span>
-        </a>
-      }
-      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST',  'ROLE_ADMIN'])) {
-        <a mat-list-item routerLink="/service-package" routerLinkActive="active-link">
-          <mat-icon matListItemIcon>all_inclusive</mat-icon>
-          <span matListItemTitle>Pacotes de Serviço</span>
-        </a>
-      }
-      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_TERAPIST', 'ROLE_ADMIN'])) {
-        <a mat-list-item routerLink="/calendar-schedule" routerLinkActive="active-link">
-          <mat-icon matListItemIcon>calendar_month</mat-icon>
-          <span matListItemTitle>Agendamentos</span>
-        </a>
-      }
-      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_TERAPIST', 'ROLE_ADMIN'])) {
-        <a mat-list-item routerLink="/weekly-calendar" routerLinkActive="active-link">
-          <mat-icon matListItemIcon>calendar_today</mat-icon>
-          <span matListItemTitle>Calendário Semanal</span>
-        </a>
-      }
-      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_TERAPIST', 'ROLE_ADMIN'])) {
-        <a mat-list-item routerLink="/day-agenda" routerLinkActive="active-link">
-          <mat-icon matListItemIcon>today</mat-icon>
-          <span matListItemTitle>Agenda do Dia</span>
-        </a>
-      }
-      @if (hasRoles(['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_TERAPIST', 'ROLE_ADMIN'])) {
-        <a mat-list-item routerLink="/sessao" routerLinkActive="active-link">
-          <mat-icon matListItemIcon>event_note</mat-icon>
-          <span matListItemTitle>Sessões do Mês</span>
-        </a>
-      }
-    </mat-nav-list>
-  </mat-sidenav>
-  <mat-sidenav-content style="padding: 20px">
-    <router-outlet/>
-  </mat-sidenav-content>
+      </mat-nav-list>
+    </mat-sidenav>
+    <mat-sidenav-content class="app-content">
+      <router-outlet/>
+    </mat-sidenav-content>
   </mat-sidenav-container>
 </ng-container>
 

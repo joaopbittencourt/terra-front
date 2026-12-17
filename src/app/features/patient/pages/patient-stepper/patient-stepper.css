@@ -4,3 +4,139 @@
 .overlay { position: absolute; inset: 0; display:flex; align-items:center; justify-content:center; background: rgba(255,255,255,0.6); z-index: 10; }
 
 .mat-horizontal-stepper { position: relative; }
+
+.mat-horizontal-stepper form {
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+
+.inactive-schedules-info {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.inactive-schedules-info h3 {
+  margin: 0 0 12px;
+}
+
+.inactive-schedule-item {
+  position: relative;
+  display: block;
+  margin: 0 -8px 8px;
+  padding: 10px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+
+.inactive-schedule-item:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.inactive-schedule-item:last-child {
+  margin-bottom: 0;
+}
+
+.inactive-schedule-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.inactive-schedule-date mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.inactive-schedule-details {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0 26px;
+  font-size: 0.9em;
+  opacity: 0.8;
+}
+
+.empty-inactive-schedules {
+  margin: 0;
+  opacity: 0.7;
+}
+
+.inactive-schedules-loading {
+  display: flex;
+  justify-content: center;
+}
+
+.session-table-container {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.session-availability-table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
+  text-align: center;
+}
+
+.session-availability-table th,
+.session-availability-table td {
+  padding: 8px 4px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.session-availability-table th {
+  font-weight: 600;
+}
+
+.session-availability-table td {
+  height: 44px;
+}
+
+.patient-summary {
+  display: grid;
+  gap: 16px;
+}
+
+.summary-section {
+  padding: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+}
+
+.summary-section h3 {
+  margin: 0 0 12px;
+}
+
+.summary-section h4 {
+  margin: 12px 0 8px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 4px 16px;
+}
+
+.summary-grid p,
+.summary-section p {
+  margin: 4px 0;
+}
+
+.summary-assignment + .summary-assignment {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.summary-assignment ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 4px;
+}

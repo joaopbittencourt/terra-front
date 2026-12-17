@@ -1,1 +1,121 @@
-/* styles.scss */
+.app-toolbar {
+  display: flex;
+  gap: 8px;
+}
+
+.mobile-menu-toggle {
+  display: none;
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-left: 8px;
+}
+
+.clinic-logo-frame {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  flex: 0 0 60px;
+  overflow: hidden;
+}
+
+.clinic-logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220%;
+  height: 220%;
+  max-width: none;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+
+.app-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desktop-nav {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.app-toolbar .mat-mdc-button-base,
+.app-toolbar .mat-mdc-button-base:hover,
+.app-toolbar .mat-mdc-button-base:focus-visible {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.app-sidenav-container {
+  height: calc(100vh - 64px);
+  height: calc(100dvh - 64px);
+}
+
+.app-sidenav {
+  width: 250px;
+}
+
+.app-content {
+  padding: 20px;
+  min-width: 0;
+}
+
+@media (max-width: 959.98px) {
+  .mobile-menu-toggle {
+    display: inline-flex;
+  }
+
+  .desktop-nav,
+  .profile-name {
+    display: none;
+  }
+
+  .app-toolbar {
+    height: 56px;
+    min-height: 56px;
+    padding: 0 8px;
+  }
+
+  .app-brand {
+    gap: 8px;
+    margin-left: 0;
+  }
+
+  .clinic-logo-frame {
+    width: 54px;
+    height: 54px;
+    flex-basis: 54px;
+  }
+
+  .app-title {
+    font-size: clamp(14px, 4vw, 18px);
+  }
+
+  .profile-button {
+    width: 48px;
+    min-width: 48px;
+    padding: 0 8px;
+  }
+
+  .app-sidenav-container {
+    height: calc(100vh - 56px);
+    height: calc(100dvh - 56px);
+  }
+
+  .app-sidenav {
+    width: min(280px, 85vw);
+  }
+
+  .app-content {
+    padding: 12px;
+  }
+}

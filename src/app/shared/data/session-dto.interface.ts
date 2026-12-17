@@ -1,3 +1,4 @@
+import { ScheduleStatusEnum } from "../enum/scheduleStatusEnum";
 import { Therapy } from "./terapia.interface";
 import { Therapist } from "./therapist.interface";
 
@@ -10,7 +11,6 @@ export interface SessionDTO {
     therapist: Therapist;     // ManyToOne relationship
     therapy: Therapy;         // ManyToOne relationship
     description?: string;     // Optional description
-    scheduleStatusEnum: ScheduleStatusEnum; //scheduleStatusEnum status
     createdAt?: Date ;// Optional creation date
     updatedAt?: Date ; // Optional update date
    }

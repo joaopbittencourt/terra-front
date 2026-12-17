@@ -141,9 +141,35 @@
 
           <div class="sessions-grid">
             <label>Horários disponíveis</label>
-            <div class="sessions-list">
-              <mat-checkbox *ngFor="let s of getSessionList()"  [checked]="isSessionSelected(i, s)" (change)="toggleSession(i, s)" [disabled]="!therapistAllowsSession(i, s)">{{s}}</mat-checkbox>
+            <p *ngIf="isTherapistAvailabilityLoading(i)">Verificando horários disponíveis...</p>
+            <p *ngIf="hasTherapistAvailabilityError(i)" class="error-message">
+              Não foi possível verificar os horários deste terapeuta.
+            </p>
+            <div class="session-table-container" *ngIf="getAvailableSessions(i).length">
+              <table class="session-availability-table">
+                <thead>
+                  <tr>
+                    <th *ngFor="let day of sessionDays">{{day.label}}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let row of getAvailableSessionRows(i)">
+                    <td *ngFor="let day of sessionDays">
+                      <mat-checkbox
+                        *ngIf="row[day.key] as session"
+                        [checked]="isSessionSelected(i, session)"
+                        (change)="toggleSession(i, session)"
+                        [disabled]="isTherapistAvailabilityLoading(i)">
+                        {{getSessionTime(session)}}
+                      </mat-checkbox>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
+            <p *ngIf="!isTherapistAvailabilityLoading(i) && !hasTherapistAvailabilityError(i) && assignments.at(i).get('therapistId')?.value && !getAvailableSessions(i).length">
+              Não há horários disponíveis para este terapeuta.
+            </p>
           </div>
 
           <div class="assignment-actions">
@@ -157,6 +183,42 @@
         <button mat-button color="primary" (click)="addAssignment()" [disabled]="!allowMultipleTherapies() && assignments.length >= 1">Adicionar terapia</button>
       </div>
 
+      <section class="inactive-schedules-info">
+        <h3>Agendamentos inativos</h3>
+        <div class="inactive-schedules-content">
+          <div *ngIf="loadingInactiveSchedules" class="inactive-schedules-loading">
+            <mat-progress-spinner mode="indeterminate" diameter="24"></mat-progress-spinner>
+          </div>
+          <ng-container *ngIf="!loadingInactiveSchedules">
+            <ng-container *ngIf="inactiveSchedules.length > 0; else noInactiveSchedules">
+              <article
+                *ngFor="let schedule of inactiveSchedules"
+                class="inactive-schedule-item"
+                matRipple
+                role="button"
+                tabindex="0"
+                aria-label="Realocar agendamento suspenso"
+                (click)="openScheduleReallocation(schedule)"
+                (keydown.enter)="openScheduleReallocation(schedule)"
+                (keydown.space)="openScheduleReallocation(schedule); $event.preventDefault()">
+                <div class="inactive-schedule-date">
+                  <mat-icon aria-hidden="true">event_busy</mat-icon>
+                  <span>{{ schedule.date | date:'dd/MM/yyyy' }}</span>
+                  <strong *ngIf="getSessionTime(schedule.sessionIdEnum) as sessionTime">{{ sessionTime }}</strong>
+                </div>
+                <div class="inactive-schedule-details">
+                  <span><b>Terapeuta:</b> {{ schedule.therapist.name }}</span>
+                  <span><b>Terapia:</b> {{ schedule.therapy.name }}</span>
+                </div>
+              </article>
+            </ng-container>
+            <ng-template #noInactiveSchedules>
+              <p class="empty-inactive-schedules">Nenhum agendamento inativo.</p>
+            </ng-template>
+          </ng-container>
+        </div>
+      </section>
+
       <div class="actions">
         <button mat-button (click)="cancel()">Cancelar</button>
         <button mat-flat-button color="primary" (click)="saveTherapyInfo(stepper)" [disabled]="therapyInfo.invalid || sending">Avançar</button>
@@ -165,9 +227,58 @@
   </mat-step>
 
   <mat-step>
-    <ng-template matStepLabel>Step 4 (placeholder)</ng-template>
-    <p>Conteúdo a ser implementado posteriormente.</p>
-      <div class="actions">
+    <ng-template matStepLabel>Resumo</ng-template>
+    <div class="patient-summary">
+      <section class="summary-section">
+        <h3>Dados básicos</h3>
+        <div class="summary-grid">
+          <p><strong>Nome:</strong> {{ basicInfo.get('firstName')?.value || 'Não informado' }}</p>
+          <p><strong>CPF:</strong> {{ basicInfo.get('cpf')?.value || 'Não informado' }}</p>
+          <p><strong>Telefone:</strong> {{ basicInfo.get('phoneNumber')?.value || 'Não informado' }}</p>
+          <p><strong>Email:</strong> {{ basicInfo.get('email')?.value || 'Não informado' }}</p>
+        </div>
+        <div *ngIf="guardians.length">
+          <h4>Responsáveis</h4>
+          <p *ngFor="let guardian of guardians.controls">
+            {{ guardian.get('name')?.value || 'Nome não informado' }}
+            <span *ngIf="guardian.get('cpf')?.value"> · {{ guardian.get('cpf')?.value }}</span>
+          </p>
+        </div>
+      </section>
+
+      <section class="summary-section">
+        <h3>Contrato</h3>
+        <p *ngIf="agreementInfo.get('hasHealthPlan')?.value">
+          <strong>Plano de saúde:</strong>
+          {{ getHealthPlanName(agreementInfo.get('healthPlanId')?.value) }}
+        </p>
+        <p *ngIf="!agreementInfo.get('hasHealthPlan')?.value">
+          <strong>Modalidade:</strong>
+          {{ getModalityName(agreementInfo.get('modalityId')?.value) }}
+        </p>
+      </section>
+
+      <section class="summary-section">
+        <h3>Terapias e horários</h3>
+        <article *ngFor="let assignment of assignments.controls; let i = index" class="summary-assignment">
+          <h4>
+            {{ getTherapyName(assignment.get('therapyId')?.value) }}
+          </h4>
+          <p><strong>Terapeuta:</strong> {{ getTherapistName(assignment.get('therapistId')?.value) }}</p>
+          <p><strong>Horários:</strong></p>
+          <ul *ngIf="getAssignmentSessions(i).length; else noSelectedSessions">
+            <li *ngFor="let session of getAssignmentSessions(i)">{{ getSessionLabel(session) }}</li>
+          </ul>
+          <ng-template #noSelectedSessions>
+            <p>Nenhum horário selecionado.</p>
+          </ng-template>
+        </article>
+        <p *ngIf="!assignments.length">Nenhuma terapia selecionada.</p>
+      </section>
+    </div>
+
+    <div class="actions">
+      <button mat-button matStepperPrevious>Voltar</button>
       <button mat-button (click)="cancel()">Cancelar</button>
       <button mat-flat-button color="primary" (click)="cancel()">Concluir</button>
     </div>

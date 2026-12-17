@@ -20,12 +20,17 @@ import { GuideComponent } from './features/guide/guide';
 import { FinancialComponent } from './features/financial/financial';
 import { BankAccountsComponent } from './features/bank-accounts/bank-accounts';
 import { UsersComponent } from './features/users/users';
+import { AboutComponent } from './features/about/about';
 
 export const routes: Routes = [
 
   {
     path: '',
     component: HomeComponent
+  },
+  {
+    path: 'about',
+    component: AboutComponent
   },
   {
     path: 'dashboard',
@@ -64,7 +69,7 @@ export const routes: Routes = [
     component: PatientStepperComponent,
     canActivate : [canActivateAuthRole],
     data: {
-        roles: ["ROLE_ADMINASSISTANT", "ROLE_RECEPTIONIST", "ROLE_ADMIN", "ROLE_TERAPIST"]
+        roles: ["ROLE_ADMINASSISTANT", "ROLE_RECEPTIONIST", "ROLE_ADMIN"]
     }
   },
   {

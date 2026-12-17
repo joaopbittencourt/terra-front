@@ -265,7 +265,6 @@ export class TherapistFormDialogComponent implements OnInit {
       formValue.sessionsId = this.selectedSessions;
       
       if (formValue.contractType === 'percentage') {
-        console.log()
         formValue.remuneration = null;
         formValue.percentage = formValue.percentage !== '' && formValue.percentage !== null
           ? Number(String(formValue.percentage).replace(/\./g, '').replace(',', '.'))

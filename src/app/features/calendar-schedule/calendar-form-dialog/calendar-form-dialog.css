@@ -3,15 +3,150 @@
   margin-bottom: 16px;
 }
 
+.dialog-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 20px 24px 12px;
+}
+
+.dialog-title-icon {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  border-radius: 14px;
+  background: rgba(147, 51, 234, 0.16);
+  color: #d8b3ff;
+}
+
+.dialog-title-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dialog-kicker {
+  color: #b399cc !important;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.dialog-title-text {
+  color: #f1f1ff !important;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
 mat-dialog-content {
+  box-sizing: border-box;
   padding: 24px;
   max-height: 70vh;
   overflow-y: auto;
 }
 
-mat-dialog-actions {
-  padding: 16px 0;
+.register-dialog-content {
+  padding-top: 12px;
+}
+
+.register-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 22px;
+  padding: 14px;
+  border: 1px solid rgba(147, 51, 234, 0.24);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.12), rgba(31, 23, 57, 0.35));
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.register-info-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  background: rgba(13, 9, 28, 0.28);
+}
+
+.register-info-item mat-icon {
+  flex: 0 0 auto;
+  color: #c4b5fd;
+}
+
+.register-info-item > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.register-info-item small {
+  color: rgba(226, 226, 255, 0.62);
+  font-size: 11px;
+}
+
+.register-info-item strong {
+  overflow-wrap: anywhere;
+  color: #f1f1ff;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.form-section-heading {
+  margin: 0 0 12px;
+}
+
+.form-section-heading h3 {
   margin: 0;
+  color: #e9ddff;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.form-section-heading p {
+  margin: 4px 0 0;
+  color: rgba(226, 226, 255, 0.68);
+  font-size: 13px;
+}
+
+.register-form {
+  display: grid;
+  gap: 4px;
+}
+
+.description-field textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+mat-dialog-actions {
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 16px 24px;
+  margin: 0;
+  border-top: 1px solid rgba(147, 51, 234, 0.2);
+}
+
+.dialog-actions button {
+  min-height: 42px;
+}
+
+.dialog-submit mat-icon {
+  margin-right: 6px;
+  font-size: 18px;
+}
+
+.dialog-cancel {
+  color: rgba(226, 226, 255, 0.8);
 }
 
 .status-toggle {
@@ -31,4 +166,28 @@ mat-slide-toggle {
 
 ::ng-deep .mat-mdc-text-field-wrapper {
   padding-bottom: 0;
+}
+
+@media (max-width: 560px) {
+  .dialog-title {
+    padding: 16px 16px 10px;
+  }
+
+  .dialog-title-text {
+    font-size: 18px;
+  }
+
+  mat-dialog-content {
+    padding: 16px;
+  }
+
+  .register-info {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  mat-dialog-actions {
+    padding: 12px 16px;
+  }
 }

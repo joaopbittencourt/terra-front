@@ -22,6 +22,7 @@ import { GuardiansService } from '../../../../shared/services/guardians.service'
 import { ScheduleService } from '../../../../shared/services/schedule.service';
 import { firstValueFrom, Subscription } from 'rxjs';
 import { Schedule } from '../../../../shared/data/schedule.interface';
+import { ScheduleStatusEnum } from '../../../../shared/enum/scheduleStatusEnum';
 import { Therapist } from '../../../../shared/data/therapist.interface';
 import { Therapy } from '../../../../shared/data/therapy.interface';
 import {MatGridListModule} from '@angular/material/grid-list';
@@ -40,10 +41,12 @@ import { C } from '@angular/cdk/keycodes';
 import { CpfPipe } from "../../../../shared/pipes/cpf-pipe";
 import { PhoneNumberPipe } from '../../../../shared/pipes/phone-number-pipe';
 import { NotificationService } from '../../../../services/notification/notification';
+import { AuthenticationService } from '../../../../services/authentication.service';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { DepositDTO } from '../../../../shared/data/deposit.dto.interface';
 import { ReceiveDepositService } from '../../../../shared/services/receive-deposit.service';
 import { ParticularPaymentDialogComponent } from './particular-payment-dialog';
+import { ScheduleReallocationDialogComponent } from '../schedule-reallocation-form/schedule-reallocation-form';
 
 @Component({
   selector: 'app-patient-view',
@@ -78,6 +81,8 @@ import { ParticularPaymentDialogComponent } from './particular-payment-dialog';
 })
 export class PatientViewComponent implements OnInit {
   private notification = inject(NotificationService);
+  private readonly auth = inject(AuthenticationService);
+  readonly canManagePatients = this.auth.hasRoles(['ROLE_ADMIN', 'ROLE_RECEPTIONIST', 'ROLE_ADMINASSISTANT']);
 
   therapies: any[] = [];
   therapists: any[] = [];
@@ -86,7 +91,7 @@ export class PatientViewComponent implements OnInit {
   patientId: string = "";
   contractId: string | null = null;
   patientSessions: SessionDTO[] = [];
-  patienteSchedulesInactive: Schedule[] = [];
+  patientSchedules: Schedule[] = [];
   patient: Patient | null = null;
   contract: Contract = new Object() as Contract;
   guardianList: Guardian[] = [];
@@ -95,6 +100,7 @@ export class PatientViewComponent implements OnInit {
   therapistList: Therapist[] = [];
 
   loadingSessions = false;
+  loadingSchedules = false;
   private scheduleSub?: Subscription;
   private patientSub?: Subscription;
   private sessionSub?: Subscription;
@@ -127,7 +133,6 @@ export class PatientViewComponent implements OnInit {
   }
 
   private loadPatientSessions(): void {
-    console.log('Loading patient sessions for patientId:', this.patientId);
     // If we don't have a contractId but have patientId, try to retrieve contract
     if (this.patientId) {
       this.loadingSessions = true;
@@ -151,22 +156,73 @@ export class PatientViewComponent implements OnInit {
       });
     }
   }
-  private loadSchedulesInactiveByContract(contractId: string): void {
-    this.loadingSessions = true;
+  private loadPatientSchedulesByContract(contractId: string): void {
+    this.loadingSchedules = true;
     this.scheduleSub?.unsubscribe();
-    this.scheduleSub = this.scheduleService.loadSuspendedSchedulesByContract(contractId).subscribe({
+    this.scheduleSub = this.scheduleService.getAllByContract(contractId).subscribe({
       next: (scheduleList: Schedule[]) => {
-        this.patienteSchedulesInactive = scheduleList;
-        this.loadingSessions = false;
+        this.patientSchedules = scheduleList.filter(
+          schedule => schedule.scheduleStatusEnum !== ScheduleStatusEnum.CANCELLED
+        );
+        this.loadingSchedules = false;
       },
       error: (err) => {
         console.error('Error loading schedules for contract', err);
-        this.loadingSessions = false;
-        this.patienteSchedulesInactive = [];
+        this.loadingSchedules = false;
+        this.patientSchedules = [];
         this.notification.showError('Erro ao carregar agendamentos do contrato: ' + (err?.message || err));
       }
     });
   }
+
+  openScheduleReallocation(schedule: Schedule): void {
+    if (!this.canManagePatients) return;
+
+    if (!schedule.id || !schedule.therapy?.id) {
+      this.notification.showError('Não foi possível identificar o agendamento ou a terapia.');
+      return;
+    }
+
+    this.dialog.open<ScheduleReallocationDialogComponent, Schedule, boolean>(
+      ScheduleReallocationDialogComponent,
+      { width: '520px', maxWidth: '95vw', data: schedule }
+    ).afterClosed().subscribe(reallocated => {
+      if (!reallocated) return;
+      this.notification.showSuccess('Agendamento realocado com sucesso.');
+      if (this.contractId) {
+        this.loadPatientSchedulesByContract(this.contractId);
+      }
+    });
+  }
+
+  cancelSchedule(schedule: Schedule): void {
+    if (!this.canManagePatients || !schedule.id) return;
+    if (!window.confirm('Deseja cancelar este agendamento?')) return;
+
+    this.scheduleService.cancelScheduleSupensed(String(schedule.id)).subscribe({
+      next: () => {
+        this.notification.showSuccess('Agendamento cancelado com sucesso.');
+        if (this.contractId) {
+          this.loadPatientSchedulesByContract(this.contractId);
+        }
+      },
+      error: error => console.error('Error canceling schedule:', error)
+    });
+  }
+
+  getScheduleStatusLabel(schedule: Schedule): string {
+    switch (schedule.scheduleStatusEnum) {
+      case ScheduleStatusEnum.ACTIVE:
+        return 'Ativo';
+      case ScheduleStatusEnum.SUSPENDEDTHERAPHY:
+        return 'Suspenso';
+      case ScheduleStatusEnum.CANCELLED:
+        return 'Cancelado';
+      default:
+        return 'Desconhecido';
+    }
+  }
+
   private loadContractActive(patientId: string): void {
     this.loadingSessions = true;
     this.contractService.getByPatient(patientId).subscribe({
@@ -175,11 +231,13 @@ export class PatientViewComponent implements OnInit {
         if (data.length > 0) {
           const c: Contract = data[0];
           this.contract = c;
+          const contractId = c.id.toString();
+          this.contractId = contractId;
 
           this.healthInsurance = this.contract.healthInsurance || null;
 
-          this.fetchSessionsByContract(c.id.toString());
-          this.loadSchedulesInactiveByContract(c.id.toString());
+          this.fetchSessionsByContract(contractId);
+          this.loadPatientSchedulesByContract(contractId);
         } else {
           this.patientSessions = [];
         }
@@ -197,7 +255,6 @@ export class PatientViewComponent implements OnInit {
 
   private fetchSessionsByContract(contractId: string): void {
     this.loadingSessions = true;
-    console.log('Fetching schedules for contractId:', contractId);
     this.sessionSub?.unsubscribe();
     this.sessionSub = this.sessionService.getAllByContract(contractId).subscribe({
       next: (sessionList: SessionDTO[]) => {
@@ -245,6 +302,8 @@ export class PatientViewComponent implements OnInit {
   }
 
   openParticularPayment(): void {
+    if (!this.canManagePatients) return;
+
     if (!this.contract?.id) {
       this.notification.showError('Não há contrato ativo para registrar o pagamento.');
       return;

@@ -11,6 +11,8 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatStepperModule } from '@angular/material/stepper';
+import { MatRippleModule } from '@angular/material/core';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { PatientService } from '../../../../shared/services/patient.service';
@@ -30,6 +32,20 @@ import { Patient } from '../../../../shared/data/patient.interface';
 import { Schedule } from '../../../../shared/data/schedule.interface';
 import { ScheduleDTO } from '../../../../shared/data/schedule-dto.interface';
 import { I } from '@angular/cdk/keycodes';
+import { ScheduleReallocationDialogComponent } from '../schedule-reallocation-form/schedule-reallocation-form';
+
+interface ScheduleAvailabilityRecord {
+  id?: unknown;
+  sessionIdEnum?: unknown;
+  sessionIdEnumList?: unknown;
+  therapist?: { id?: unknown };
+  therapistId?: unknown;
+  therapy?: { id?: unknown };
+  therapyId?: unknown;
+  contract?: { id?: unknown; patient?: { id?: unknown } };
+  contractId?: unknown;
+  patientId?: unknown;
+}
 
 @Component({
   selector: 'app-patient-stepper',
@@ -47,7 +63,9 @@ import { I } from '@angular/cdk/keycodes';
     MatStepperModule,
     // new
     MatCheckboxModule,
-    MatDividerModule
+    MatDividerModule,
+    MatRippleModule,
+    MatDialogModule
   ],
   templateUrl: './patient-stepper.html',
   styleUrl: './patient-stepper.css'
@@ -62,10 +80,24 @@ export class PatientStepperComponent implements OnInit {
 
   contract:Contract | null = null;
   patient:Patient | null = null;
-  schedules: any[] = [];
+  schedules: ScheduleDTO[] = [];
+  inactiveSchedules: Schedule[] = [];
+  loadingInactiveSchedules = false;
 
   therapies: any[] = [];
   therapists: any[] = [];
+  readonly sessionDays = [
+    { key: 'SEG', label: 'Seg' },
+    { key: 'TER', label: 'Ter' },
+    { key: 'QUA', label: 'Qua' },
+    { key: 'QUI', label: 'Qui' },
+    { key: 'SEX', label: 'Sex' },
+    { key: 'SAB', label: 'Sáb' }
+  ];
+  private readonly occupiedSessionsByTherapist = new Map<string, Set<string>>();
+  private readonly currentPatientSessionsByAssignment = new Map<string, Set<string>>();
+  private readonly loadingTherapistAvailability = new Set<string>();
+  private readonly failedTherapistAvailability = new Set<string>();
 
   sending = false;
   patientId: string | null = null;
@@ -85,6 +117,7 @@ export class PatientStepperComponent implements OnInit {
     private contractService: ContractService,
     private modalistyService: ModalityService,
     private scheduleService: ScheduleService,
+    private dialog: MatDialog,
     private snackBar: MatSnackBar,
     private router: Router,
     private activatedRoute: ActivatedRoute
@@ -172,8 +205,7 @@ export class PatientStepperComponent implements OnInit {
       hpControl?.updateValueAndValidity();
       modControl?.updateValueAndValidity();
     });
-    // ensure at least one assignment block
-    if (this.assignments.length === 0) {
+    if (!this.patientId) {
       this.addAssignment();
     }
   }
@@ -181,12 +213,11 @@ export class PatientStepperComponent implements OnInit {
 
     this.contractService.getByPatient(this.patientId || '').subscribe({
       next: (data:Contract[]) => {
-
-        //this.contract = data.filter((c: Contract) => c.status === true)[0];
-        this.contract = data[0];
-        if(!this.contract) {
+        this.contract = data?.[0] ?? null;
+        if (!this.contract) {
           this.notification.showError('Nenhum contrato ativo encontrado para este paciente.');
-          //return;
+          this.ensureAssignmentExists();
+          return;
         }
         this.contractId = this.contract.id.toString();
         this.patient =  this.contract.patient || this.patient;
@@ -232,6 +263,7 @@ export class PatientStepperComponent implements OnInit {
 
         if (this.contractId) {    
           this.loadSchedules(this.contractId);
+          this.loadInactiveSchedules(this.contractId);
         }else{
          
         }
@@ -278,10 +310,8 @@ export class PatientStepperComponent implements OnInit {
    
     this.scheduleService.getAllByContractPeerTherapist(contractId).subscribe({        
       next: (data:ScheduleDTO[]) => { 
-        console.log('Schedules loaded', data);
         this.schedules = data || []; 
         this.schedules.forEach((s: ScheduleDTO) => {
-          console.log('Mapping schedule to form', s);
           let index = -1;
             this.assignments?.getRawValue().forEach((a: any, i: number) => {
               if (a.therapyId === s.therapyId && a.therapistId === s.therapistId) {
@@ -292,36 +322,93 @@ export class PatientStepperComponent implements OnInit {
             if(index !== -1) {
 
               const assign = this.assignments.at(index) as FormGroup;
-              let sessions = assign.get('sessions') as FormArray;
-              
-              
-              this.assignments.at(index).patchValue({ 
-                sessions: [...sessions.value, ...s.sessionIdEnumList] });
+              const sessions = this.getSelectedSessions(assign);
+              const incomingSessions = s.sessionIdEnumList
+                .map(session => this.normalizeSessionId(session))
+                .filter((session): session is string => session !== null);
+              this.setSelectedSessions(assign, [...sessions, ...incomingSessions]);
               
             }else{
-              this.assignments.push(this.fb.group({
+              const assignment = this.fb.group({
                 therapyId: [s.therapyId, [Validators.required]],
                 therapistId: [s.therapistId, [Validators.required]],
-                sessions: [s.sessionIdEnumList]
-              }));
+                sessions: this.fb.array(s.sessionIdEnumList.map(session => this.fb.control(
+                  this.normalizeSessionId(session) ?? String(session)
+                )))
+              });
+              this.assignments.push(assignment);
+              this.bindAssignmentChanges(assignment);
             }
           
         });
+
+        this.assignments.controls.forEach((assignment, index) => {
+          if (assignment.get('therapistId')?.value) {
+            this.loadAvailableSessions(index);
+          }
+        });
+        this.ensureAssignmentExists();
   
       },
       error: (err) => {
         console.error('Error loading schedules', err);
         this.notification.showError('Erro ao carregar agendamentos: ' + (err?.message || err));
+        this.ensureAssignmentExists();
       }
     });
   }
+
+  private loadInactiveSchedules(contractId: string): void {
+    this.loadingInactiveSchedules = true;
+    this.scheduleService.loadSuspendedSchedulesByContract(contractId).subscribe({
+      next: (scheduleList: Schedule[]) => {
+        this.inactiveSchedules = scheduleList;
+        this.loadingInactiveSchedules = false;
+      },
+      error: (err) => {
+        console.error('Error loading suspended schedules', err);
+        this.inactiveSchedules = [];
+        this.loadingInactiveSchedules = false;
+        this.notification.showError('Erro ao carregar agendamentos inativos: ' + (err?.message || err));
+      }
+    });
+  }
+
+  openScheduleReallocation(schedule: Schedule): void {
+    if (!schedule.id || !schedule.therapy?.id) {
+      this.notification.showError('Não foi possível identificar o agendamento ou a terapia.');
+      return;
+    }
+
+    this.dialog.open<ScheduleReallocationDialogComponent, Schedule, boolean>(
+      ScheduleReallocationDialogComponent,
+      { width: '520px', maxWidth: '95vw', data: schedule }
+    ).afterClosed().subscribe(reallocated => {
+      if (!reallocated) return;
+      this.inactiveSchedules = this.inactiveSchedules.filter(
+        item => String(item.id) !== String(schedule.id)
+      );
+      this.notification.showSuccess('Agendamento realocado com sucesso.');
+    });
+  }
+
   LoadInfo() {
     throw new Error('Method not implemented.');
   }
 
   private loadTherapiesAndTherapists() {
     this.therapyService.getAll().subscribe((data: any) => { this.therapies = data || []; });
-    this.therapistService.getAll().subscribe((data: any) => { this.therapists = data || []; });
+    this.therapistService.getAll().subscribe((data: Therapist[]) => {
+      const seenIds = new Set<string>();
+      this.therapists = (data || []).filter(therapist => {
+        if (therapist.id == null) return true;
+
+        const id = String(therapist.id);
+        if (seenIds.has(id)) return false;
+        seenIds.add(id);
+        return true;
+      });
+    });
   }
 
   private createAssignmentGroup(): FormGroup {
@@ -341,56 +428,386 @@ export class PatientStepperComponent implements OnInit {
   } 
 
   addAssignment(formGroup?: FormGroup) {
-    const idx = this.assignments.length;
-    this.assignments.push(formGroup? formGroup : this.createAssignmentGroup());
-    // subscribe to changes to clear dependent fields
-    const group = this.assignments.at(idx) as FormGroup;
+    const group = formGroup ?? this.createAssignmentGroup();
+    this.assignments.push(group);
+    this.bindAssignmentChanges(group);
+  }
+
+  private bindAssignmentChanges(group: FormGroup): void {
     group.get('therapyId')?.valueChanges.subscribe(() => {
       group.get('therapistId')?.setValue('');
-      (group.get('sessions') as FormArray).clear();
+      this.setSelectedSessions(group, []);
     });
     group.get('therapistId')?.valueChanges.subscribe(() => {
-      (group.get('sessions') as FormArray).clear();
+      this.setSelectedSessions(group, []);
+      const assignmentIndex = this.assignments.controls.indexOf(group);
+      if (assignmentIndex > -1) this.loadAvailableSessions(assignmentIndex);
     });
   }
 
   removeAssignment(index: number) {
     this.assignments.removeAt(index);
+    this.ensureAssignmentExists();
+  }
+
+  private ensureAssignmentExists(): void {
+    if (this.assignments.length === 0) {
+      this.addAssignment();
+    }
   }
 
   toggleSession(assignIdx: number, sessionId: string) {
     if (!this.therapistAllowsSession(assignIdx, sessionId)) return;
     const assign = this.assignments.at(assignIdx) as FormGroup;
-    const sessions = assign.get('sessions') as FormArray;
-    const found = sessions.value.indexOf(sessionId);
-    if (found === -1) {
-      console.log(sessions)
-      if(sessions.length > 0){
-        sessions.push(this.fb.control(sessionId));
-      }else{
-        let sess= new FormArray([this.fb.control(sessionId)]);
-        assign.setControl('sessions',sess);
-      }
-        
-    } else {
-      sessions.removeAt(found);
-    }
+    const sessions = this.getSelectedSessions(assign);
+    const found = sessions.indexOf(sessionId);
+    if (found === -1) sessions.push(sessionId);
+    else sessions.splice(found, 1);
+    this.setSelectedSessions(assign, sessions);
   }
 
   isSessionSelected(assignIdx: number, sessionId: string): boolean {
     const assign = this.assignments.at(assignIdx) as FormGroup;
-    const sessions = assign.get('sessions') as FormArray;
-    return sessions.value.some((s: string) => s === sessionId);
+    return this.getSelectedSessions(assign).includes(sessionId);
   }
 
   therapistAllowsSession(assignIdx: number, sessionId: string): boolean {
     const assign = this.assignments.at(assignIdx) as FormGroup;
     const therapistId = assign.get('therapistId')?.value;
     if (!therapistId) return false;
-    const th = this.therapists.find(t => t.id === therapistId);
+    const th = this.therapists.find(t => String(t.id) === String(therapistId));
     if (!th) return false;
-    const sessions = th.sessions || th.sessionsId || [];
-    return sessions.indexOf(sessionId) !== -1;
+    if (!this.getTherapistSessions(th).includes(sessionId)) return false;
+    if (this.failedTherapistAvailability.has(String(therapistId))) return false;
+
+    const therapistKey = String(therapistId);
+    const therapyId = assign.get('therapyId')?.value;
+    const assignmentKey = this.availabilityKey(therapistKey, String(therapyId));
+    return this.currentPatientSessionsByAssignment.get(assignmentKey)?.has(sessionId) === true ||
+      this.occupiedSessionsByTherapist.get(therapistKey)?.has(sessionId) !== true;
+  }
+
+  getAvailableSessions(assignIdx: number): string[] {
+    const assign = this.assignments.at(assignIdx) as FormGroup;
+    const therapistId = assign.get('therapistId')?.value;
+    if (!therapistId) return [];
+    if (this.loadingTherapistAvailability.has(String(therapistId))) return [];
+    const therapist = this.therapists.find(item => String(item.id) === String(therapistId));
+    if (!therapist) return [];
+
+    return this.getTherapistSessions(therapist).filter(session =>
+      this.therapistAllowsSession(assignIdx, session)
+    );
+  }
+
+  getAvailableSessionRows(assignIdx: number): Array<Record<string, string | null>> {
+    const sessionsByDay = new Map<string, string[]>(
+      this.sessionDays.map(day => [day.key, []])
+    );
+
+    this.getAvailableSessions(assignIdx).forEach(session => {
+      const [day] = session.split('_');
+      const sessions = sessionsByDay.get(day);
+      if (sessions) sessions.push(session);
+    });
+
+    sessionsByDay.forEach(sessions => sessions.sort((first, second) => first.localeCompare(second)));
+    const rowCount = Math.max(0, ...[...sessionsByDay.values()].map(sessions => sessions.length));
+
+    return Array.from({ length: rowCount }, (_, rowIndex) =>
+      Object.fromEntries(
+        this.sessionDays.map(day => [day.key, sessionsByDay.get(day.key)?.[rowIndex] ?? null])
+      )
+    );
+  }
+
+  isTherapistAvailabilityLoading(assignIdx: number): boolean {
+    const therapistId = this.assignments.at(assignIdx).get('therapistId')?.value;
+    return Boolean(therapistId && this.loadingTherapistAvailability.has(String(therapistId)));
+  }
+
+  hasTherapistAvailabilityError(assignIdx: number): boolean {
+    const therapistId = this.assignments.at(assignIdx).get('therapistId')?.value;
+    return Boolean(therapistId && this.failedTherapistAvailability.has(String(therapistId)));
+  }
+
+  private loadAvailableSessions(assignIdx: number): void {
+    const assignment = this.assignments.at(assignIdx) as FormGroup;
+    const therapistId = assignment.get('therapistId')?.value;
+    if (!therapistId) return;
+
+    const therapistKey = String(therapistId);
+    if (this.loadingTherapistAvailability.has(therapistKey)) return;
+
+    this.loadingTherapistAvailability.add(therapistKey);
+    this.failedTherapistAvailability.delete(therapistKey);
+    this.occupiedSessionsByTherapist.delete(therapistKey);
+    for (const key of this.currentPatientSessionsByAssignment.keys()) {
+      if (key.startsWith(`${therapistKey}::`)) {
+        this.currentPatientSessionsByAssignment.delete(key);
+      }
+    }
+    this.scheduleService.getAllActiveSchedulesByTerapist(therapistKey).subscribe({
+      next: response => {
+        const schedules = this.extractScheduleRecords(response);
+        if (!schedules) {
+          this.markAvailabilityRequestFailed(therapistKey);
+          return;
+        }
+
+        const occupiedSessions = new Set<string>();
+        const currentPatientSessions = this.getExistingPatientSessions(therapistKey);
+        let invalidScheduleData = false;
+
+        schedules.forEach(schedule => {
+          const sessions = this.getScheduleSessions(schedule);
+          if (sessions.length === 0) {
+            invalidScheduleData = true;
+            return;
+          }
+
+          const scheduleTherapistId = this.getScheduleTherapistId(schedule);
+          const scheduleTherapyId = this.getScheduleTherapyId(schedule);
+          sessions.forEach(session => {
+            const existingPatientSession = currentPatientSessions
+              .get(this.availabilityKey(therapistKey, scheduleTherapyId ?? ''));
+            if (
+              this.isCurrentPatientSchedule(schedule) ||
+              existingPatientSession?.has(session)
+            ) {
+              if (scheduleTherapyId) {
+                const assignmentKey = this.availabilityKey(therapistKey, scheduleTherapyId);
+                const ownSessions = currentPatientSessions.get(assignmentKey) ?? new Set<string>();
+                ownSessions.add(session);
+                currentPatientSessions.set(assignmentKey, ownSessions);
+                this.addCurrentPatientSession(
+                  scheduleTherapistId ?? therapistKey,
+                  scheduleTherapyId,
+                  session
+                );
+              }
+            } else {
+              occupiedSessions.add(session);
+            }
+          });
+        });
+
+        if (invalidScheduleData) {
+          this.markAvailabilityRequestFailed(therapistKey);
+          return;
+        }
+
+        this.occupiedSessionsByTherapist.set(therapistKey, occupiedSessions);
+        this.removeOccupiedSelections(
+          therapistKey,
+          occupiedSessions,
+          currentPatientSessions
+        );
+        this.loadingTherapistAvailability.delete(therapistKey);
+      },
+      error: error => {
+        this.loadingTherapistAvailability.delete(therapistKey);
+        this.failedTherapistAvailability.add(therapistKey);
+        this.notification.showError(
+          'Erro ao verificar horários disponíveis: ' + (error?.message || error)
+        );
+      }
+    });
+  }
+
+  private extractScheduleRecords(response: unknown): ScheduleAvailabilityRecord[] | null {
+    if (Array.isArray(response)) {
+      return this.isScheduleRecordList(response)
+        ? response as ScheduleAvailabilityRecord[]
+        : null;
+    }
+
+    if (!response || typeof response !== 'object') return null;
+    const body = response as {
+      data?: unknown;
+      schedules?: unknown;
+      content?: unknown;
+    };
+
+    if (Array.isArray(body.data)) {
+      return this.isScheduleRecordList(body.data) ? body.data as ScheduleAvailabilityRecord[] : null;
+    }
+    if (Array.isArray(body.schedules)) {
+      return this.isScheduleRecordList(body.schedules)
+        ? body.schedules as ScheduleAvailabilityRecord[]
+        : null;
+    }
+    if (Array.isArray(body.content)) {
+      return this.isScheduleRecordList(body.content)
+        ? body.content as ScheduleAvailabilityRecord[]
+        : null;
+    }
+    return null;
+  }
+
+  private isScheduleRecordList(value: unknown[]): boolean {
+    return value.every(record => record !== null && typeof record === 'object');
+  }
+
+  private getScheduleSessions(schedule: ScheduleAvailabilityRecord): string[] {
+    const sessionList = schedule.sessionIdEnumList;
+    const values = Array.isArray(sessionList)
+      ? sessionList
+      : typeof sessionList === 'string'
+        ? sessionList.split(/[;,]/)
+        : schedule.sessionIdEnum !== undefined
+          ? [schedule.sessionIdEnum]
+          : [];
+
+    return [...new Set(
+      values
+        .map(session => this.normalizeSessionId(session))
+        .filter((session): session is string => session !== null)
+    )];
+  }
+
+  private getScheduleTherapistId(schedule: ScheduleAvailabilityRecord): string | null {
+    const therapistId = schedule.therapist?.id ?? schedule.therapistId;
+    return therapistId === undefined || therapistId === null ? null : String(therapistId);
+  }
+
+  private getScheduleTherapyId(schedule: ScheduleAvailabilityRecord): string | null {
+    const therapyId = schedule.therapy?.id ?? schedule.therapyId;
+    return therapyId === undefined || therapyId === null ? null : String(therapyId);
+  }
+
+  private getExistingPatientSessions(therapistId: string): Map<string, Set<string>> {
+    const sessionsByAssignment = new Map<string, Set<string>>();
+
+    this.schedules.forEach(schedule => {
+      if (String(schedule.therapistId) !== therapistId) return;
+
+      const key = this.availabilityKey(therapistId, String(schedule.therapyId));
+      const sessions = sessionsByAssignment.get(key) ?? new Set<string>();
+      (schedule.sessionIdEnumList ?? [])
+        .map(session => this.normalizeSessionId(session))
+        .filter((session): session is string => session !== null)
+        .forEach(session => sessions.add(session));
+      sessionsByAssignment.set(key, sessions);
+    });
+
+    sessionsByAssignment.forEach((sessions, key) => {
+      const currentSessions = this.currentPatientSessionsByAssignment.get(key) ?? new Set<string>();
+      sessions.forEach(session => currentSessions.add(session));
+      this.currentPatientSessionsByAssignment.set(key, currentSessions);
+    });
+
+    return sessionsByAssignment;
+  }
+
+  private availabilityKey(therapistId: string, therapyId: string): string {
+    return `${therapistId}::${therapyId}`;
+  }
+
+  private markAvailabilityRequestFailed(therapistId: string): void {
+    this.loadingTherapistAvailability.delete(therapistId);
+    this.failedTherapistAvailability.add(therapistId);
+    this.notification.showError(
+      'Não foi possível interpretar os agendamentos ativos deste terapeuta.'
+    );
+  }
+
+  private removeOccupiedSelections(
+    therapistId: string,
+    occupiedSessions: Set<string>,
+    currentPatientSessions: Map<string, Set<string>>
+  ): void {
+    this.assignments.controls.forEach(control => {
+      const assignment = control as FormGroup;
+      if (String(assignment.get('therapistId')?.value) !== therapistId) return;
+
+      const therapyId = String(assignment.get('therapyId')?.value);
+      const ownSessions = currentPatientSessions.get(this.availabilityKey(therapistId, therapyId));
+      const sessions = this.getSelectedSessions(assignment);
+      const availableSessions = sessions.filter(session =>
+        !occupiedSessions.has(session) || ownSessions?.has(session)
+      );
+
+      if (availableSessions.length !== sessions.length) {
+        this.setSelectedSessions(assignment, availableSessions);
+      }
+    });
+  }
+
+  private addCurrentPatientSession(
+    therapistId: string,
+    therapyId: string,
+    sessionId: string
+  ): void {
+    this.assignments.controls.forEach(control => {
+      const assignment = control as FormGroup;
+      if (
+        String(assignment.get('therapistId')?.value) !== therapistId ||
+        String(assignment.get('therapyId')?.value) !== therapyId
+      ) return;
+
+      const sessions = this.getSelectedSessions(assignment);
+      if (!sessions.includes(sessionId)) {
+        sessions.push(sessionId);
+        this.setSelectedSessions(assignment, sessions);
+      }
+    });
+  }
+
+  private isCurrentPatientSchedule(schedule: ScheduleAvailabilityRecord): boolean {
+    const schedulePatientId = schedule.contract?.patient?.id ?? schedule.patientId;
+    const scheduleContractId = schedule.contract?.id ?? schedule.contractId;
+
+    return Boolean(
+      (this.patientId && schedulePatientId && String(schedulePatientId) === String(this.patientId)) ||
+      (this.contractId && scheduleContractId && String(scheduleContractId) === String(this.contractId))
+    );
+  }
+
+  private getTherapistSessions(therapist: Therapist): string[] {
+    const therapistWithSessions = therapist as Therapist & { sessions?: unknown };
+    const configuredSessions = therapistWithSessions.sessions ??
+      therapist.sessionsId ??
+      therapist.session ??
+      [];
+    const sessions = typeof configuredSessions === 'string'
+      ? configuredSessions.split(',')
+      : Array.isArray(configuredSessions)
+        ? configuredSessions
+        : [];
+
+    return [...new Set(
+      sessions
+        .map(session => this.normalizeSessionId(session))
+        .filter((session): session is string => session !== null)
+    )];
+  }
+
+  private normalizeSessionId(session: unknown): string | null {
+    if (typeof session === 'number' || (typeof session === 'string' && /^\d+$/.test(session))) {
+      const enumName = SessionIdEnum[Number(session)];
+      return typeof enumName === 'string' ? enumName : null;
+    }
+
+    const sessionName = String(session ?? '').trim();
+    return this.getSessionList().includes(sessionName) ? sessionName : null;
+  }
+
+  private getSelectedSessions(assignment: FormGroup): string[] {
+    const value = assignment.get('sessions')?.value;
+    const sessions = Array.isArray(value) ? value : [];
+    return [...new Set(
+      sessions
+        .map((session: unknown) => this.normalizeSessionId(session))
+        .filter((session: string | null): session is string => session !== null)
+    )];
+  }
+
+  private setSelectedSessions(assignment: FormGroup, sessions: string[]): void {
+    assignment.setControl(
+      'sessions',
+      this.fb.array([...new Set(sessions)].map(session => this.fb.control(session)))
+    );
   }
 
   async saveTherapyInfo(step: any) {
@@ -430,6 +847,59 @@ export class PatientStepperComponent implements OnInit {
 
   getSessionList(): string[] {
     return Object.keys(SessionIdEnum).filter(k => isNaN(Number(k)));
+  }
+
+  getSessionTime(sessionId: SessionIdEnum | string): string {
+    const sessionKey = typeof sessionId === 'number'
+      ? SessionIdEnum[sessionId]
+      : /^\d+$/.test(sessionId)
+        ? SessionIdEnum[Number(sessionId)]
+        : sessionId;
+    const time = sessionKey?.split('_').pop();
+
+    return time && /^\d{4}$/.test(time)
+      ? `${time.slice(0, 2)}:${time.slice(2)}`
+      : '';
+  }
+
+  getAssignmentSessions(assignIdx: number): string[] {
+    const assignment = this.assignments.at(assignIdx);
+    return assignment instanceof FormGroup ? this.getSelectedSessions(assignment) : [];
+  }
+
+  getSessionLabel(sessionId: string): string {
+    const [day] = sessionId.split('_');
+    const dayLabels: Record<string, string> = {
+      SEG: 'Segunda-feira',
+      TER: 'Terça-feira',
+      QUA: 'Quarta-feira',
+      QUI: 'Quinta-feira',
+      SEX: 'Sexta-feira',
+      SAB: 'Sábado'
+    };
+    const time = this.getSessionTime(sessionId);
+    return time ? `${dayLabels[day] ?? day}, ${time}` : sessionId;
+  }
+
+  getTherapyName(therapyId: unknown): string {
+    return this.therapies.find(therapy => String(therapy.id) === String(therapyId))?.name
+      ?? 'Terapia não informada';
+  }
+
+  getTherapistName(therapistId: unknown): string {
+    return this.therapists.find(therapist => String(therapist.id) === String(therapistId))?.name
+      ?? 'Terapeuta não informado';
+  }
+
+  getHealthPlanName(healthPlanId: unknown): string {
+    return this.healthPlans.find(plan => String(plan.id) === String(healthPlanId))?.name
+      ?? 'Plano não informado';
+  }
+
+  getModalityName(modalityId: unknown): string {
+    return this.modalityList.find(modality =>
+      String(modality.id) === String(modalityId) || modality.name === modalityId
+    )?.name ?? 'Modalidade não informada';
   }
 
   allowMultipleTherapies(): boolean {
@@ -675,7 +1145,7 @@ export class PatientStepperComponent implements OnInit {
     }
 
     const values = this.agreementInfo.value;
-    console.log(values);
+
     const payload: any = {};
     if (values.hasHealthPlan) {
       payload.planCode = values.healthPlanId;
@@ -693,6 +1163,9 @@ export class PatientStepperComponent implements OnInit {
       const result: any = await firstValueFrom( values.hasHealthPlan ? this.contractService.setPlan(this.patientId, payload) : this.contractService.setModality(this.patientId, payload));
       if (result) {
         this.contractId = result.id || result._id || result.contractId || this.contractId;
+      }
+      if (this.contractId) {
+        this.loadInactiveSchedules(this.contractId);
       }
       this.notification.showSuccess('Informação de contrato salva com sucesso');
       step.next();

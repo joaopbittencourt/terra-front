@@ -127,13 +127,15 @@ Cada service expõe 3 observables principais:
 
 ### 1. Dados (Cache)
 ```typescript
-this.service.pacientes$.subscribe(dados => console.log(dados));
+this.service.pacientes$.subscribe(dados => {
+  // Process cached patient data
+});
 ```
 
 ### 2. Loading
 ```typescript
 this.service.loading$.subscribe(isLoading => {
-  if (isLoading) console.log('Carregando...');
+  // Update loading state
 });
 ```
 
@@ -157,7 +159,7 @@ const novoPaciente = {
 };
 
 this.service.create(novoPaciente).subscribe(resultado => {
-  console.log('Criado:', resultado);
+  // Handle created patient
 });
 ```
 
@@ -165,12 +167,12 @@ this.service.create(novoPaciente).subscribe(resultado => {
 ```typescript
 // Um item
 this.service.getById('123').subscribe(paciente => {
-  console.log(paciente);
+  // Handle patient
 });
 
 // Todos
 this.service.getAll().subscribe(todos => {
-  console.log(todos);
+  // Handle patients
 });
 ```
 
@@ -179,14 +181,14 @@ this.service.getAll().subscribe(todos => {
 const atualizacoes = { nome: 'João Silva' };
 
 this.service.update('123', atualizacoes).subscribe(atualizado => {
-  console.log('Atualizado:', atualizado);
+  // Handle updated patient
 });
 ```
 
 ### Deletar
 ```typescript
 this.service.delete('123').subscribe(sucesso => {
-  if (sucesso) console.log('Deletado!');
+  // Handle deletion result
 });
 ```
 
@@ -197,21 +199,21 @@ this.service.delete('123').subscribe(sucesso => {
 ### Pacientes Ativos
 ```typescript
 this.service.getAtivos().subscribe(pacientes => {
-  console.log(pacientes);
+  // Handle active patients
 });
 ```
 
 ### Por CPF
 ```typescript
 this.service.getByCPF('123.456.789-00').subscribe(paciente => {
-  console.log(paciente);
+  // Handle patient
 });
 ```
 
 ### Por Convênio
 ```typescript
 this.service.getByConvenio('Unimed').subscribe(pacientes => {
-  console.log(pacientes);
+  // Handle patients
 });
 ```
 
@@ -247,14 +249,14 @@ this.http.get<{ data: Paciente[] }>(url).pipe(
 ### Ver todos os dados em cache
 ```typescript
 this.service.getAll().subscribe(dados => {
-  console.log('Dados em cache:', dados);
+  // Inspect cached data
 });
 ```
 
 ### Ver estado de loading
 ```typescript
 this.service.loading$.subscribe(isLoading => {
-  console.log('Loading:', isLoading);
+  // Inspect loading state
 });
 ```
 

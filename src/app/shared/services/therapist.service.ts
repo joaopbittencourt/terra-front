@@ -77,6 +77,18 @@ export class TherapistService {
       );
   }
 
+  getByTherapy(therapyId: string): Observable<Therapist[]> {
+    return this.http.get<Therapist[]>(getApiUrlWithPath('therapists', `therapy/${therapyId}`))
+      .pipe(
+        catchError(error => {
+          console.error(`Error fetching therapists by therapy ${therapyId}:`, error);
+          this.notification.showError('Erro ao buscar terapeutas por terapia: ' + (error?.message || error));
+          this.errorSubject.next('Error fetching therapists by therapy');
+          return of([]);
+        })
+      );
+  }
+
   /**
    * Create new therapist
    */

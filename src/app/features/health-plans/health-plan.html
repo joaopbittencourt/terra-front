@@ -1,8 +1,12 @@
 
 
 <div class="page-container">
-
-	<button mat-raised-button color="primary" (click)="addPlan()">Adicionar Plano de Saúde</button>
+	<div class="header-actions">
+		<button mat-raised-button color="primary" (click)="addPlan()">
+			<mat-icon>add</mat-icon>
+			Adicionar Plano de Saúde
+		</button>
+	</div>
 
 	<h2>Planos de Saúde Cadastrados</h2>
 	<table mat-table [dataSource]="plans" class="mat-elevation-z8">

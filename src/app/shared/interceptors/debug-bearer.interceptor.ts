@@ -13,18 +13,12 @@
 //  const hasToken = !!authHeader;
 //  
 //  console.group(`🔍 DEBUG: ${req.method} ${req.url}`);
-//  console.log('URL completa:', req.url);
-//  console.log('URL está relativa?', req.url.startsWith('/'));
-//  console.log('Todos os headers:', req.headers);
-//  console.log('✅ Authorization Header:', authHeader || '❌ SEM TOKEN');
-//  console.log('Tem Bearer Token?', hasToken);
 //  console.groupEnd();
 //
 //  return next(req).pipe(
 //    tap(
 //      (event) => {
 //        if (event instanceof HttpResponse) {
-//          console.log(`✅ Response ${req.method} ${req.url}:`, event.status);
 //        }
 //      },
 //      (error: any) => {
