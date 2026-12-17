@@ -457,6 +457,7 @@ export class ScheduleService {
   private updateSchedulesCacheIfChanged(schedules: Schedule[]): void {
     if (this.scheduleSignature(this.schedulesCache$.value) !== this.scheduleSignature(schedules)) {
       this.schedulesCache$.next(schedules);
+      this.schedulesActiveCache$.next(schedules.filter(schedule => schedule.scheduleStatusEnum === 'ACTIVE'));
     }
   }
 
