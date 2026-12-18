@@ -103,8 +103,8 @@ app-root {
   box-sizing: border-box;
 }
 .mat-sidenav-content > * {
-  width: 80%;
-  max-width: 80%;
+  width: 100%;
+  max-width: 1400px;
   box-sizing: border-box;
 }
 
@@ -115,15 +115,15 @@ app-root > *:not(mat-sidenav-container) {
   box-sizing: border-box;
 }
 app-root > *:not(mat-sidenav-container) > * {
-  width: 80%;
-  max-width: 80%;
+  width: 100%;
+  max-width: 1400px;
   box-sizing: border-box;
 }
 
 /* Reusable page container to apply patient page pattern uniformly */
 .page-container {
-  width: 80%;
-  max-width: 80%;
+  width: 100%;
+  max-width: 1400px;
   margin: 0 auto;
   box-sizing: border-box;
   padding: 0 12px;
@@ -131,5 +131,71 @@ app-root > *:not(mat-sidenav-container) > * {
 
 .page-container .full-width-table {
   width: 100%;
+}
+
+
+/* ---- Padrões reutilizáveis de página ---- */
+.page-title {
+  margin: 0;
+  color: #e9d5ff;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.loading-state {
+  display: flex;
+  justify-content: center;
+  padding: 40px;
+}
+
+.alert-error {
+  margin-bottom: 20px;
+  padding: 16px;
+  color: #ffcdd2;
+  background-color: rgba(198, 40, 40, 0.18);
+  border: 1px solid rgba(239, 154, 154, 0.4);
+  border-left: 4px solid #ef5350;
+  border-radius: 8px;
+}
+
+/* ---- Acessibilidade: foco sempre visível (inclusive na toolbar, que zera o fundo dos botões) ---- */
+a:focus-visible,
+button:focus-visible,
+[role='button']:focus-visible,
+[tabindex]:focus-visible,
+.mat-mdc-button-base:focus-visible,
+.app-toolbar .mat-mdc-button-base:focus-visible {
+  outline: 2px solid #d8b3ff !important;
+  outline-offset: 2px;
+}
+
+/* ---- Movimento reduzido: desliga animações decorativas e o cursor de foguete ---- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  body::before {
+    animation: none !important;
+  }
+
+  .mat-mdc-button:hover {
+    transform: none !important;
+  }
+
+  body,
+  body * {
+    cursor: auto !important;
+  }
+
+  a, button, [role='button'], .mat-mdc-button-base {
+    cursor: pointer !important;
+  }
 }
 

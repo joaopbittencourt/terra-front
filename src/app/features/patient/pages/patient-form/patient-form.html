@@ -142,7 +142,7 @@
             <div *ngFor="let responsavel of getGuardians(); let i = index" [formGroupName]="i" class="responsavel-container">
               <div class="responsavel-header">
                 <h4>Responsável {{i + 1}}</h4>
-                <button mat-icon-button color="warn" type="button" (click)="removeGuardian(i)" title="Remover responsável">
+                <button mat-icon-button color="warn" type="button" (click)="removeGuardian(i)" title="Remover responsável" aria-label="Remover responsável">
                   <mat-icon>delete</mat-icon>
                 </button>
               </div>

@@ -119,3 +119,7 @@
     padding: 12px;
   }
 }
+
+.toolbar-spacer {
+  flex: 1;
+}

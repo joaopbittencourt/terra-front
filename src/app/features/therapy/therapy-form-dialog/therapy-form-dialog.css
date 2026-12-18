@@ -12,7 +12,7 @@
   margin-top: 2rem;
   margin-bottom: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .valores-header {
@@ -24,7 +24,7 @@
 
 .valores-header h3 {
   margin: 0;
-  color: rgba(0, 0, 0, 0.87);
+  color: #e2e2ff;
 }
 
 .valores-header button mat-icon {
@@ -37,7 +37,7 @@
   align-items: flex-end;
   margin-bottom: 1rem;
   padding: 0.5rem;
-  background-color: rgba(0, 0, 0, 0.02);
+  background-color: rgba(255, 255, 255, 0.03);
   border-radius: 4px;
 }
 

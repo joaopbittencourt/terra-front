@@ -22,7 +22,7 @@ h1 {
 
 .page-header p {
   margin: 6px 0 0;
-  color: #5c6268;
+  color: rgba(226, 226, 255, 0.75);
 }
 
 .filters {
@@ -54,7 +54,7 @@ h1 {
 }
 
 .summary-card span {
-  color: #5c6268;
+  color: rgba(226, 226, 255, 0.75);
 }
 
 .summary-card strong {
@@ -62,19 +62,19 @@ h1 {
 }
 
 .input-card strong {
-  color: #21633a;
+  color: #81c784;
 }
 
 .output-card strong {
-  color: #a52c2c;
+  color: #ef9a9a;
 }
 
 .balance-card strong.positive-balance {
-  color: #1565c0;
+  color: #90caf9;
 }
 
 .balance-card strong.negative-balance {
-  color: #c62828;
+  color: #ef9a9a;
 }
 
 .table-container {

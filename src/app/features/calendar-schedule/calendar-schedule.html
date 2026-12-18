@@ -2,29 +2,32 @@
   <!-- Header -->
   <div class="schedule-header">
     <div class="header-title">
-      <h1>Calendário de Agendamentos</h1>
+      <h1 class="page-title">Calendário de Agendamentos</h1>
     </div>
 
     <div class="header-controls">
       <!-- View selection -->
-      <button mat-button (click)="setViewMode('day')" class="view-toggle"
-              [class.selected]="(viewMode$ | async) === 'day'">
+      <button mat-button type="button" (click)="setViewMode('day')" class="view-toggle"
+              [class.selected]="(viewMode$ | async) === 'day'"
+              [attr.aria-pressed]="(viewMode$ | async) === 'day'">
         <mat-icon>view_day</mat-icon>
         <span>Diária</span>
       </button>
-      <button mat-button (click)="setViewMode('week')" class="view-toggle"
-              [class.selected]="(viewMode$ | async) === 'week'">
+      <button mat-button type="button" (click)="setViewMode('week')" class="view-toggle"
+              [class.selected]="(viewMode$ | async) === 'week'"
+              [attr.aria-pressed]="(viewMode$ | async) === 'week'">
         <mat-icon>view_week</mat-icon>
         <span>Semanal</span>
       </button>
-      <button mat-button (click)="setViewMode('month')" class="view-toggle"
-              [class.selected]="(viewMode$ | async) === 'month'">
+      <button mat-button type="button" (click)="setViewMode('month')" class="view-toggle"
+              [class.selected]="(viewMode$ | async) === 'month'"
+              [attr.aria-pressed]="(viewMode$ | async) === 'month'">
         <mat-icon>calendar_view_month</mat-icon>
         <span>Mensal</span>
       </button>
 
       <!-- Navigation -->
-      <button mat-icon-button (click)="goToPreviousNavigation()">
+      <button mat-icon-button type="button" (click)="goToPreviousNavigation()" aria-label="Período anterior" title="Período anterior">
         <mat-icon>chevron_left</mat-icon>
       </button>
 
@@ -33,11 +36,15 @@
              [matDatepicker]="picker"
              [value]="selectedDate$ | async"
              (dateChange)="selectDate($event.value)"
+             (click)="picker.open()"
+             (keydown.enter)="picker.open()"
              class="date-input"
+             aria-label="Data selecionada (clique para escolher outra data)"
              readonly>
+      <mat-datepicker-toggle [for]="picker" aria-label="Abrir calendário"></mat-datepicker-toggle>
       <mat-datepicker #picker></mat-datepicker>
 
-      <button mat-icon-button (click)="goToNextNavigation()">
+      <button mat-icon-button type="button" (click)="goToNextNavigation()" aria-label="Próximo período" title="Próximo período">
         <mat-icon>chevron_right</mat-icon>
       </button>
 
@@ -88,12 +95,12 @@
   </div>
 
   <!-- Loading indicator -->
-  <div *ngIf="loading$ | async" class="loading-container">
-    <mat-spinner></mat-spinner>
+  <div *ngIf="loading$ | async" class="loading-state" role="status" aria-label="Carregando agendamentos">
+    <mat-spinner diameter="48"></mat-spinner>
   </div>
 
   <!-- Error message -->
-  <div *ngIf="error$ | async as error" class="error-message">
+  <div *ngIf="error$ | async as error" class="alert-error" role="alert">
     {{ error }}
   </div>
 
@@ -114,6 +121,10 @@
                 class="schedule-card daily-schedule-card"
                 [class.suspended]="classSuspended(schedule)"
                 [class.cancelled]="classCancelled(schedule)"
+                tabindex="0"
+                role="button"
+                [attr.aria-label]="'Abrir agendamento de ' + getPatientName(schedule) + ' às ' + slot.time"
+                (keydown.enter)="openRegisterDialog(schedule, selectedDate)"
                 (click)="openRegisterDialog(schedule, selectedDate)">
                 <mat-card-header>
                   <div class="card-time">{{ slot.time }}</div>
@@ -127,6 +138,8 @@
                     type="button"
                     class="cancel-schedule-icon"
                     aria-label="Cancelar agendamento"
+                    title="Cancelar agendamento"
+                    (keydown.enter)="$event.stopPropagation()"
                     (click)="$event.stopPropagation(); cancelSchedule(schedule)">
                     <mat-icon>delete</mat-icon>
                   </button>
@@ -168,6 +181,10 @@
               class="schedule-card"
               [class.suspended]="this.classSuspended(schedule)"
               [class.cancelled]="this.classCancelled(schedule) "
+              tabindex="0"
+              role="button"
+              [attr.aria-label]="'Abrir agendamento de ' + getPatientName(schedule) + ' às ' + formatTime(schedule.sessionIdEnum)"
+              (keydown.enter)="openRegisterDialog(schedule, day.date)"
               (click)="openRegisterDialog(schedule, day.date)">
               <mat-card-header>
                 <div class="card-time">{{ formatTime(schedule.sessionIdEnum) }}</div>
@@ -181,12 +198,14 @@
                   type="button"
                   class="cancel-schedule-icon"
                   aria-label="Cancelar agendamento"
-                  (click)="$event.stopPropagation(); cancelSchedule(schedule)">
+                  title="Cancelar agendamento"
+                    (keydown.enter)="$event.stopPropagation()"
+                    (click)="$event.stopPropagation(); cancelSchedule(schedule)">
                   <mat-icon>delete</mat-icon>
                 </button>
               </mat-card-header>
               <mat-card-content>
-                <p class="therapist"><b>Terapeuta:</b>{{ schedule.therapist.name }}</p>
+                <p class="therapist"><b>Terapeuta:</b> {{ schedule.therapist.name }}</p>
                 <p class="discipline"><b>Terapia:</b> {{ schedule.therapy.name }}</p>
               </mat-card-content>
             </mat-card>
@@ -214,6 +233,10 @@
             class="mini-schedule"
             [class.cancelled]="this.classCancelled(schedule)"
             [class.suspended]="this.classSuspended(schedule)"
+            tabindex="0"
+            role="button"
+            [attr.aria-label]="'Abrir agendamento de ' + getPatientName(schedule) + ' às ' + formatTime(schedule.sessionIdEnum)"
+            (keydown.enter)="openRegisterDialog(schedule, dayObj.date)"
             (click)="openRegisterDialog(schedule, dayObj.date)">
             <span class="mini-time">{{ formatTime(schedule.sessionIdEnum) }}</span>
             <span class="mini-patient">{{ getPatientName(schedule) }}</span>
@@ -223,7 +246,9 @@
               type="button"
               class="mini-cancel"
               aria-label="Cancelar agendamento"
-              (click)="$event.stopPropagation(); cancelSchedule(schedule)">
+              title="Cancelar agendamento"
+                    (keydown.enter)="$event.stopPropagation()"
+                    (click)="$event.stopPropagation(); cancelSchedule(schedule)">
               <mat-icon>delete</mat-icon>
             </button>
           </div>

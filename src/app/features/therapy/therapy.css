@@ -60,7 +60,7 @@ button mat-icon {
 }
 
 .empty-text {
-  color: rgba(0, 0, 0, 0.54);
+  color: rgba(226, 226, 255, 0.75);
   font-style: italic;
 }
 
@@ -70,7 +70,7 @@ button mat-icon {
 
 .chip-valor {
   margin-left: 8px;
-  color: #1976d2;
+  color: #90caf9;
   font-weight: 600;
 }
 

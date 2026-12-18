@@ -38,10 +38,10 @@
 		<ng-container matColumnDef="actions">
 			<th mat-header-cell *matHeaderCellDef>Ações</th>
 			<td mat-cell *matCellDef="let plano">
-				<button mat-icon-button color="primary" (click)="editPlan(plano)" title="Editar">
+				<button type="button" mat-icon-button color="primary" (click)="editPlan(plano)" title="Editar" aria-label="Editar">
 					<mat-icon>edit</mat-icon>
 				</button>
-				<button mat-icon-button color="warn" (click)="deletePlan(plano.id)" title="Excluir">
+				<button type="button" mat-icon-button color="warn" (click)="deletePlan(plano.id)" title="Excluir" aria-label="Excluir">
 					<mat-icon>delete</mat-icon>
 				</button>
 			</td>
