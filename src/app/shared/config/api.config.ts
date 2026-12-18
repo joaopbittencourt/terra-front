@@ -5,9 +5,11 @@
  * changes in different environments (development, testing, production)
  */
 
+import { environment } from '../../../environments/environment';
+
 export const API_CONFIG = {
   // Base URL of the API - use relative URL to work with proxy during development
-  baseUrl: '/api',
+  baseUrl: environment.apiBaseUrl,
   
   // Specific endpoints
   endpoints: {

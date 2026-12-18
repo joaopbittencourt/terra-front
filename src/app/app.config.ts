@@ -15,12 +15,14 @@ import {
   UserActivityService,
 } from 'keycloak-angular';
 import { MAT_DATE_LOCALE } from '@angular/material/core';
+import { environment } from '../environments/environment';
 //import { debugBearerInterceptor } from './shared/interceptors/debug-bearer.interceptor';
 //import { forceTokenInterceptor } from './shared/interceptors/force-token.interceptor';
 
-// Aceita URLs relativas (/api/...) e absolutas para localhost
-const localhostCondition = createInterceptorCondition<IncludeBearerTokenCondition>({
-   urlPattern: /^(http:\/\/localhost:3000|\/api)(\/.*)?$/i,
+// Envia o Bearer token SOMENTE para a API própria (URLs relativas /api/...),
+// nunca para outros domínios.
+const apiCondition = createInterceptorCondition<IncludeBearerTokenCondition>({
+   urlPattern: /^\/api(\/.*)?$/i,
    httpMethods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
    bearerPrefix: 'Bearer'
 });
@@ -39,7 +41,7 @@ export const appConfig: ApplicationConfig = {
     
     {
       provide: INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG,
-      useValue: [localhostCondition]
+      useValue: [apiCondition]
     },
     { 
       provide: MAT_DATE_LOCALE, 
@@ -49,12 +51,13 @@ export const appConfig: ApplicationConfig = {
     // Keycloak Configuration
     provideKeycloak({
       config: {
-       realm: 'terra-app',
-        url: 'http://localhost:8280/keycloak/',
-        clientId: 'terra-app'
+        realm: environment.keycloak.realm,
+        url: environment.keycloak.url,
+        clientId: environment.keycloak.clientId
       },
       initOptions: {
         onLoad: 'check-sso',
+        pkceMethod: 'S256',
         silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html'
       }
     }),

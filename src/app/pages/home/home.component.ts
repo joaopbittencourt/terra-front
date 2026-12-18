@@ -4,19 +4,20 @@ import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import Keycloak from 'keycloak-js';
 import { AuthenticationService } from '../../services/authentication.service';
+import { APP_ROLES } from '../../guard/auth.guard';
 
 @Component({
   selector: 'app-home',
   standalone: true,
   imports: [CommonModule, MatButtonModule],
   template: `
-    <div class="home-container">
-      <div class="home-card">
-        <h1>Bem-vindo ao Terra</h1>
+    <main class="home-container">
+      <section class="home-card" aria-labelledby="home-title">
+        <h1 id="home-title">Bem-vindo ao Terra</h1>
         <p>Para acessar a aplicação é necessário efetuar login.</p>
-        <button mat-raised-button color="primary" (click)="login()">Entrar</button>
-      </div>
-    </div>
+        <button mat-raised-button color="primary" type="button" (click)="login()">Entrar</button>
+      </section>
+    </main>
   `,
   styles: [
     `
@@ -40,16 +41,18 @@ import { AuthenticationService } from '../../services/authentication.service';
     .home-card {
       text-align: center;
       padding: 2rem;
-      background: rgba(255,255,255,0.03);
-      border-radius: 8px;
+      background: rgba(13, 9, 28, 0.55);
+      border: 1px solid rgba(147, 51, 234, 0.3);
+      border-radius: 16px;
+      backdrop-filter: blur(15px);
       box-shadow: 0 8px 24px rgba(0,0,0,0.6);
       max-width: 420px;
       width: 90%;
     }
 
-    h1 { margin: 0 0 1rem 0; font-size: 1.6rem; }
+    h1 { margin: 0 0 1rem 0; font-size: 1.6rem; color: #e9d5ff; }
     p { margin: 0 0 1.5rem 0; }
-    button { min-width: 200px; }
+    button { min-width: 200px; max-width: 100%; }
     `
   ]
 })
@@ -65,8 +68,9 @@ export class HomeComponent implements OnInit {
   ngOnInit(): void {
   
     if (this.authenticationService.isLoggedIn()) {
-      // Já está autenticado: redireciona para dashboard
-      this.router.navigate(['/dashboard']);
+      // Já está autenticado: redireciona para o dashboard só se tiver algum papel da aplicação
+      const target = this.authenticationService.hasRoles(APP_ROLES) ? '/dashboard' : '/acesso-negado';
+      this.router.navigate([target]);
     }
   }
 }

@@ -1,26 +1,6 @@
 import { Routes } from '@angular/router';
-import { ModalityComponent } from './features/modality/modality';
 import { HomeComponent } from './pages/home/home.component';
-import { SessionComponent } from './features/session/session';
-import { TherapyComponent } from './features/therapy/therapy';
-import { TherapistComponent } from './features/therapist/therapist';
 import { canActivateAuthRole } from './guard/auth.guard';
-import { PatientComponent } from './features/patient/patient';
-import { PatientFormComponent } from './features/patient/pages/patient-form/patient-form';
-import { PatientStepperComponent } from './features/patient/pages/patient-stepper/patient-stepper';
-import { PatientViewComponent } from './features/patient/pages/patient-view/patient-view';
-import { HealthPlansComponent } from './features/health-plans/health-plan';
-import { ServicePackageComponent } from './features/service-package/service-package';
-import { CalendarScheduleComponent } from './features/calendar-schedule/calendar-schedule';
-//import { AuthGuard } from './guard/auth-guard';
-import { AppComponent } from './app';
-import { Dashboard } from './features/dashboard/dashboard';
-import { TherapistDashboard } from './features/therapist-dashboard/therapist-dashboard';
-import { GuideComponent } from './features/guide/guide';
-import { FinancialComponent } from './features/financial/financial';
-import { BankAccountsComponent } from './features/bank-accounts/bank-accounts';
-import { UsersComponent } from './features/users/users';
-import { AboutComponent } from './features/about/about';
 
 export const routes: Routes = [
 
@@ -30,11 +10,15 @@ export const routes: Routes = [
   },
   {
     path: 'about',
-    component: AboutComponent
+    loadComponent: () => import('./features/about/about').then(m => m.AboutComponent)
+  },
+  {
+    path: 'acesso-negado',
+    loadComponent: () => import('./pages/access-denied/access-denied.component').then(m => m.AccessDeniedComponent)
   },
   {
     path: 'dashboard',
-    component: Dashboard,
+    loadComponent: () => import('./features/dashboard/dashboard').then(m => m.Dashboard),
     canActivate : [canActivateAuthRole],
     data: {
         roles: ["ROLE_ADMINASSISTANT", "ROLE_RECEPTIONIST", "ROLE_TERAPIST", "ROLE_ADMIN"]
@@ -42,7 +26,7 @@ export const routes: Routes = [
   },
   {
     path: 'dashboard/terapeuta',
-    component: TherapistDashboard,
+    loadComponent: () => import('./features/therapist-dashboard/therapist-dashboard').then(m => m.TherapistDashboard),
     canActivate: [canActivateAuthRole],
     data: {
       roles: ['ROLE_TERAPIST']
@@ -50,7 +34,7 @@ export const routes: Routes = [
   },
   {
     path: 'patient',
-    component: PatientComponent,
+    loadComponent: () => import('./features/patient/patient').then(m => m.PatientComponent),
     canActivate : [canActivateAuthRole],
     data: {
         roles: ["ROLE_ADMINASSISTANT", "ROLE_RECEPTIONIST", "ROLE_TERAPIST", "ROLE_ADMIN"]
@@ -58,7 +42,7 @@ export const routes: Routes = [
   },
   {
     path: 'patient/new',
-    component: PatientStepperComponent,
+    loadComponent: () => import('./features/patient/pages/patient-stepper/patient-stepper').then(m => m.PatientStepperComponent),
     canActivate : [canActivateAuthRole],
     data: {
         roles: ["ROLE_ADMINASSISTANT",  "ROLE_RECEPTIONIST", "ROLE_ADMIN"]
@@ -66,7 +50,7 @@ export const routes: Routes = [
   },
   {
     path: 'patient/:patientId',
-    component: PatientStepperComponent,
+    loadComponent: () => import('./features/patient/pages/patient-stepper/patient-stepper').then(m => m.PatientStepperComponent),
     canActivate : [canActivateAuthRole],
     data: {
         roles: ["ROLE_ADMINASSISTANT", "ROLE_RECEPTIONIST", "ROLE_ADMIN"]
@@ -74,7 +58,7 @@ export const routes: Routes = [
   },
   {
     path: 'patient-view/:id',
-    component: PatientViewComponent,
+    loadComponent: () => import('./features/patient/pages/patient-view/patient-view').then(m => m.PatientViewComponent),
     canActivate: [canActivateAuthRole],
     data: { 
       roles: ["ROLE_ADMINASSISTANT", "ROLE_RECEPTIONIST", "ROLE_TERAPIST", "ROLE_ADMIN", "ROLE_TERAPIST"] 
@@ -82,7 +66,7 @@ export const routes: Routes = [
   },
   {
     path: 'modality',
-    component: ModalityComponent,
+    loadComponent: () => import('./features/modality/modality').then(m => m.ModalityComponent),
     canActivate : [canActivateAuthRole],
     data: {
       roles: ["ROLE_ADMIN"]
@@ -90,7 +74,7 @@ export const routes: Routes = [
   },
   {
     path: 'health-plans',
-    component: HealthPlansComponent,
+    loadComponent: () => import('./features/health-plans/health-plan').then(m => m.HealthPlansComponent),
     canActivate : [canActivateAuthRole],
     data: {
       roles: ["ROLE_ADMIN"]
@@ -98,7 +82,7 @@ export const routes: Routes = [
   },
   {
     path: 'guides',
-    component: GuideComponent,
+    loadComponent: () => import('./features/guide/guide').then(m => m.GuideComponent),
     canActivate: [canActivateAuthRole],
     data: {
       roles: ["ROLE_ADMINASSISTANT", "ROLE_RECEPTIONIST", "ROLE_ADMIN"]
@@ -106,7 +90,7 @@ export const routes: Routes = [
   },
   {
     path: 'financial',
-    component: FinancialComponent,
+    loadComponent: () => import('./features/financial/financial').then(m => m.FinancialComponent),
     canActivate: [canActivateAuthRole],
     data: {
       roles: ['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_ADMIN']
@@ -114,7 +98,7 @@ export const routes: Routes = [
   },
   {
     path: 'bank-accounts',
-    component: BankAccountsComponent,
+    loadComponent: () => import('./features/bank-accounts/bank-accounts').then(m => m.BankAccountsComponent),
     canActivate: [canActivateAuthRole],
     data: {
       roles: ['ROLE_ADMIN']
@@ -122,7 +106,7 @@ export const routes: Routes = [
   },
   {
     path: 'users',
-    component: UsersComponent,
+    loadComponent: () => import('./features/users/users').then(m => m.UsersComponent),
     canActivate: [canActivateAuthRole],
     data: {
       roles: ['ROLE_ADMIN']
@@ -130,7 +114,7 @@ export const routes: Routes = [
   },
   {
     path: 'session',
-    component: SessionComponent,
+    loadComponent: () => import('./features/session/session').then(m => m.SessionComponent),
     canActivate : [canActivateAuthRole],
     data: {
       roles: ["ROLE_ADMINASSISTANT", "ROLE_RECEPTIONIST", "ROLE_TERAPIST", "ROLE_ADMIN"]
@@ -138,7 +122,7 @@ export const routes: Routes = [
   },
   {
     path: 'therapy',
-    component: TherapyComponent,
+    loadComponent: () => import('./features/therapy/therapy').then(m => m.TherapyComponent),
     canActivate : [canActivateAuthRole],
     data: {
       roles: ["ROLE_ADMIN"]
@@ -146,7 +130,7 @@ export const routes: Routes = [
   },
   {
     path: 'therapist',
-    component: TherapistComponent,
+    loadComponent: () => import('./features/therapist/therapist').then(m => m.TherapistComponent),
     canActivate : [canActivateAuthRole],
     data: {
       roles: [ "ROLE_ADMIN"]
@@ -154,7 +138,7 @@ export const routes: Routes = [
   },
   {
     path: 'service-package',
-    component: ServicePackageComponent,
+    loadComponent: () => import('./features/service-package/service-package').then(m => m.ServicePackageComponent),
     canActivate : [canActivateAuthRole],
     data: {
       roles: ["ROLE_ADMINASSISTANT", "ROLE_ADMIN"]
@@ -162,7 +146,7 @@ export const routes: Routes = [
   },
   {
     path: 'calendar-schedule',
-    component: CalendarScheduleComponent,
+    loadComponent: () => import('./features/calendar-schedule/calendar-schedule').then(m => m.CalendarScheduleComponent),
     canActivate : [canActivateAuthRole],
     data: {
       roles: ["ROLE_ADMINASSISTANT", "ROLE_RECEPTIONIST", "ROLE_TERAPIST", "ROLE_ADMIN"]

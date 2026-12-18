@@ -45,6 +45,7 @@ export class UsersComponent implements OnInit, OnDestroy, AfterViewInit {
   loading = false;
 
   ngOnInit(): void {
+    this.userService.loadAllUsers();
     this.subscriptions.add(this.userService.getAll().subscribe(users => {
       this.dataSource.data = users;
     }));

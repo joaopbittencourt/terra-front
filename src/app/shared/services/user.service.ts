@@ -35,14 +35,14 @@ export class UserService {
   private errorSubject = new BehaviorSubject<string | null>(null);
   error$ = this.errorSubject.asObservable();
 
-  constructor(private http: HttpClient) {
-    this.loadAllUsers();
-  }
+  constructor(private http: HttpClient) {}
 
   /**
-   * Load all users from API
+   * Load all users from API.
+   * Chamado sob demanda (tela de usuários, restrita a ROLE_ADMIN) e não no
+   * construtor, para não buscar a lista completa para qualquer usuário logado.
    */
-  private loadAllUsers(): void {
+  loadAllUsers(): void {
     this.loadingSubject.next(true);
     this.http.get<User[]>(this.apiUrl)
       .pipe(
@@ -73,7 +73,7 @@ export class UserService {
    * Get user by ID
    */
   getById(id: number): Observable<User | undefined> {
-    return this.http.get<User>(`${this.apiUrlId} /${id}`)
+    return this.http.get<User>(`${this.apiUrlId}/${id}`)
       .pipe(
         catchError(error => {
           console.error(`Error fetching user ${id}:`, error);

@@ -1,58 +1,44 @@
-import { AuthGuardData, createAuthGuard, Roles } from 'keycloak-angular';
+import { AuthGuardData, createAuthGuard } from 'keycloak-angular';
 import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { inject } from '@angular/core';
-import { AuthenticationService } from "../services/authentication.service";
-import { NotificationService } from '../services/notification/notification';
+import { AuthenticationService } from '../services/authentication.service';
+
+/** Papéis que dão acesso à aplicação (e ao /dashboard). */
+export const APP_ROLES = ['ROLE_ADMINASSISTANT', 'ROLE_RECEPTIONIST', 'ROLE_TERAPIST', 'ROLE_ADMIN'];
 
 /**
- * The logic below is a simple example, please make it more robust when implementing in your application.
+ * Guard de rota baseado nos papéis (realm roles) do Keycloak.
  *
- * Reason: isAccessGranted is not validating the resource, since it is merging all roles. Two resources might
- * have the same role name and it makes sense to validate it more granular.
+ * Importante: este guard apenas controla a navegação na interface. A autorização
+ * real precisa ser validada pelo backend em cada endpoint.
  */
-
 const isAccessAllowed = async (
   route: ActivatedRouteSnapshot,
-  __: RouterStateSnapshot,
+  _: RouterStateSnapshot,
   authData: AuthGuardData
 ): Promise<boolean | UrlTree> => {
   const authenticationService = inject(AuthenticationService);
+  const router = inject(Router);
   const { authenticated, grantedRoles } = authData;
 
-  const requiredRole: Roles[] = route.data['roles'];
-  //if (!!requiredRole ) {
-  //  authenticationService.redirectToLoginPage();
-  //  return false;
-  //}
-  
-
-  const hasRequiredRole = (roles: Roles[]): boolean =>{
-    let result = false;
-    roles.forEach((role: any) => {
-      //if(Object.values(grantedRoles.realmRoles).some((roles) => roles.includes(roles))) {
-        if(grantedRoles.realmRoles.find((grantedRole: string) => grantedRole === role)) {
-          result = true;
-        }
-         
-      
-    })
-    return result;
+  if (!authenticated) {
+    await authenticationService.redirectToLoginPage();
+    return false;
   }
-  const router = inject(Router);
-  if (authenticated && hasRequiredRole(requiredRole)) {
+
+  const userRoles = grantedRoles?.realmRoles ?? [];
+  const requiredRoles: string[] = route.data?.['roles'] ?? [];
+
+  // Rota sem papéis declarados: nega por padrão (fail closed).
+  if (requiredRoles.length > 0 && requiredRoles.some(role => userRoles.includes(role))) {
     return true;
-    
-  }else {
-    if(!authenticated) {
-      authenticationService.redirectToLoginPage();
-      return false;
-    }
-    return router.parseUrl('/dashboard?error=accessDenied');
-  
   }
 
-  
-  return router.parseUrl('/');
+  // Evita loop de redirecionamento: só manda para o dashboard quem tem acesso a ele.
+  const canOpenDashboard = APP_ROLES.some(role => userRoles.includes(role));
+  return canOpenDashboard
+    ? router.parseUrl('/dashboard?error=accessDenied')
+    : router.parseUrl('/acesso-negado');
 };
 
 export const canActivateAuthRole = createAuthGuard<CanActivateFn>(isAccessAllowed);
